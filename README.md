@@ -2,18 +2,18 @@
 
 [![skills.sh installs](https://skills.sh/b/klingai-tech/skills)](https://skills.sh/klingai-tech/skills)
 
-Install the official Kling CLI Skill in a compatible coding agent:
+From a checkout of the `prt` branch, install the Kling CLI Skill in your coding agent:
 
 ```bash
-npx skills add klingai-tech/skills
+npx skills add . --skill kling-cli
 ```
 
-The Skill uses the Kling CLI. Choose the package for the region of your Kling account; the Global and China accounts, credits, and tasks are separate.
+This branch uses the standalone CLI from the internal npm registry. Install the `@prt` package for your account region, then use `kling login` and `kling skill_catalog` to browse remote workflows. The plugin links below refer to the public integrations.
 
-| Region | Official plugin source | Copilot CLI | VS Code | Standalone CLI | MCP endpoint |
+| Region | Official plugin source | Copilot CLI | VS Code | Standalone CLI (internal PRT) | MCP endpoint |
 | --- | --- | --- | --- | --- | --- |
-| Global (`kling.ai`) | [Kling AI Global Plugin](https://github.com/klingai-tech/claude-plugin) · [npm package](https://www.npmjs.com/package/@klingai/plugin-global) | `copilot plugin install kling-ai@klingai` | [Install in VS Code](https://vscode.dev/redirect?url=vscode%3A%2F%2Fchat-plugin%2Finstall%3Fsource%3Dklingai-tech%252Fclaude-plugin%26plugin%3Dkling-ai) | `npm i -g @klingai/cli-global@latest --registry=https://registry.npmjs.org` | `https://kling.ai/mcp/plugin` |
-| China (`klingai.com`) | [Kling AI China Plugin](https://github.com/klingai-tech/claude-plugin-cn) · [npm package](https://www.npmjs.com/package/@klingai/plugin-cn) | `copilot plugin install kling-ai-cn@klingai-cn` | [Install in VS Code](https://vscode.dev/redirect?url=vscode%3A%2F%2Fchat-plugin%2Finstall%3Fsource%3Dklingai-tech%252Fclaude-plugin-cn%26plugin%3Dkling-ai-cn) | `npm i -g @klingai/cli-cn@latest --registry=https://registry.npmjs.org` | `https://klingai.com/mcp/plugin` |
+| Global (`kling.ai`) | [Kling AI Global Plugin](https://github.com/klingai-tech/claude-plugin) · [npm package](https://www.npmjs.com/package/@klingai/plugin-global) | `copilot plugin install kling-ai@klingai` | [Install in VS Code](https://vscode.dev/redirect?url=vscode%3A%2F%2Fchat-plugin%2Finstall%3Fsource%3Dklingai-tech%252Fclaude-plugin%26plugin%3Dkling-ai) | `npm i -g @klingai/cli-global@prt --registry=https://npm.corp.kuaishou.com/` | `https://kling.ai/mcp/plugin` |
+| China (`klingai.com`) | [Kling AI China Plugin](https://github.com/klingai-tech/claude-plugin-cn) · [npm package](https://www.npmjs.com/package/@klingai/plugin-cn) | `copilot plugin install kling-ai-cn@klingai-cn` | [Install in VS Code](https://vscode.dev/redirect?url=vscode%3A%2F%2Fchat-plugin%2Finstall%3Fsource%3Dklingai-tech%252Fclaude-plugin-cn%26plugin%3Dkling-ai-cn) | `npm i -g @klingai/cli-cn@prt --registry=https://npm.corp.kuaishou.com/` | `https://klingai.com/mcp/plugin` |
 
 ## Install the npm plugin package
 

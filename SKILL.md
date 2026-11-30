@@ -2,11 +2,11 @@
 name: kling-cli
 version: 0.2.4
 description: >-
-  可灵 AI（Kling）官方 CLI 的使用技能：图片/视频生成、可复用 Element 主体、动作控制。CLI 通过 MCP 服务与可灵交互：
+  可灵 AI（Kling）内网 PRT CLI 的使用技能：从远端目录查找并加载创作工作流、生成图片/视频、使用可复用 Element 主体和动作控制。CLI 通过 MCP 服务与可灵交互：
   调用 text_to_image / image_to_image / text_to_video / image_to_video / omni_ref_video / motion_control（模型与参数规格由 who_am_i 动态声明），
   返回 generationId 后用 query_tasks 轮询，完成后提取 works[].url 展示给用户。命令无别名。
   触发词：可灵、Kling、文生图、参考图生图、文生视频、图生视频、Omni、omni、MCP、generationId、generation_id、轮询、灵感值、
-  text_to_image、image_to_image、text_to_video、image_to_video、omni_ref_video、全能参考、关键帧、motion_control、motion_library_list、Element、element_create、element_list、element_get、element_update、element_delete、feedback、query_tasks、who_am_i、file_upload、
+  text_to_image、image_to_image、text_to_video、image_to_video、omni_ref_video、全能参考、关键帧、motion_control、motion_library_list、Element、element_create、element_list、element_get、element_update、element_delete、feedback、skill_catalog、query_tasks、who_am_i、file_upload、
   image generation、video generation、kling 命令、.credentials、
   国内站、海外站、global、海外版、区域、region、安装、install。
 requires: 'node:^18.17.0 || >=20.3.0'
@@ -23,6 +23,15 @@ homepage_global: https://kling.ai
 - 技术字段名（`generationId`、`status`、`works[].url` 等）保留英文原样。**响应字段统一 camelCase**（如 `generationId` / `creditsConsumed` / `urlWithoutWatermark`）；旧版服务端可能仍返回 snake_case 同义字段（`generation_id` 等），按同一字段理解即可。
 
 ---
+
+## 选择与读取远端工作流
+
+新创作（包括只写广告方案、提示词或分镜）先用当前区域 PRT 的 `kling tool_list` 确认 `skill_catalog` 可用，再按本轮目标读取流程。单纯查账户、查已有任务，或明确要求直接执行已确认的方案时，沿对应命令继续。
+
+1. **列目录或按名称查找**。运行 `kling skill_catalog`，按 `body.workflows[]` 的名称、简介和目标交付匹配。只想看目录时，列出 ID、名称和简介即可。唯一匹配时直接选用，多个候选会改变交付时请用户选择。用户已给出精确 ID 可直接读入口。
+2. **读取入口和引用**。用 `kling skill_catalog --id "$workflow_id"` 读取 `body.content`，再用同一 ID 和 `body.files` 中的实际路径运行 `kling skill_catalog --id "$workflow_id" --path "$file_path"`，读取本阶段必需的文件。核对 `body.workflow.id`、`body.workflow.version` 和 `body.path`。续做时沿用已选版本和阶段，版本变化时暂停依赖该版本的步骤。
+3. **按流程交付**。将用户的目标、原始提示词和素材带入已加载的流程，由流程指导创作方法、阶段和交付。文本请求在交付文本后结束。用户授权生成时，再核查实时模型、参数与额度，按现有生成命令提交并保存 `generationId`。续查同一任务使用原 ID。
+4. **处理缺失或失败**。未指定流程且完整工具声明确认无目录，或目录查询成功但无匹配时，按本地通用流程继续。指定流程不存在、工具声明不完整、目录或必读文件读取失败时，说明具体阻塞并保留进度。经用户同意可切换流程。
 
 ## 能力介绍
 
@@ -101,29 +110,24 @@ You can also combine agent and skill capabilities to build more complex creative
 
 ## 安装与登录（唯一合法方式）
 
-> **可灵分「国内站」与「海外站」，对应两个不同的安装包，端点已各自内置。装错区域的包会导致登录反复失败，因此装包前必须先确认用户属于哪个区域。**
+此分支使用内网 npm 仓库的 `prt` 标签。CN 和 Global 使用各自内置 PRT 端点的独立 CLI，两者的命令名都是 `kling`。沿用已确认的账号区域，区域未知时先询问用户。
 
-### 第 0 步：探测是否已安装
+### 第 0 步：检查当前 CLI
 
 ```bash
-which kling   # 有输出路径 → 检查版本；未找到 → 进入第 1 步按区域安装
-kling --version   # 本 skill 的完整能力要求 CLI >= 0.2.4
+command -v kling
+kling --version
+npm ls -g --depth=0 @klingai/cli-cn @klingai/cli-global
 ```
 
-已安装版本低于 `0.2.4` 时，按已有账号区域升级对应 npm 包后再使用新功能；用户已明确要求升级时直接执行，无需重复确认。CLI 与 skill 分别分发，仅更新 skill 不会升级 CLI。
+确认 PATH 命中所选区域包的可执行文件，并将版本与下方内网 `@prt` 查询结果核对。首次安装、装有正式版、区域不符或版本不一致时，使用下表对应的安装命令。
 
-自 `0.2.1` 起已移除 `--omni` 简写，所有生成命令统一显式传 `--model <名称>`。混合参考视频使用新命令 `omni_ref_video`，不要把旧 flag 当作该命令的替代。
+### 第 1 步：按区域安装最新 PRT
 
-### 第 1 步：确认区域并安装（命令名统一为 `kling`）
-
-**区域如何确定**：本 skill 的首要消费者是非交互 Agent，**不得让 CLI 读 stdin 阻塞**。应**在对话里直接问用户**：「你的可灵账号是**中国区**（klingai.com）还是**非中国区**（kling.ai）？」按回答选对应命令安装，**切勿默认、猜测或两个都装**。
-
-| 用户区域 | 官网（homepage） | 判断依据 | 安装命令 |
-|----------|------------------|----------|----------|
-| 中国区 | https://klingai.com | 账号登录 klingai.com（中国大陆） | `npm i -g @klingai/cli-cn --registry=https://registry.npmjs.org` |
-| 非中国区 | https://kling.ai | 账号登录 kling.ai（海外站 / global） | `npm i -g @klingai/cli-global --registry=https://registry.npmjs.org` |
-
-> 两个包发布到 npm 官方 registry。各区域包的端点均已内置，开箱即用、无需配置。
+| 账号区域 | 安装命令 |
+|----------|----------|
+| 中国区（klingai.com） | `npm i -g @klingai/cli-cn@prt --registry=https://npm.corp.kuaishou.com/` |
+| 非中国区（kling.ai） | `npm i -g @klingai/cli-global@prt --registry=https://npm.corp.kuaishou.com/` |
 
 ### 第 2 步：登录（打开浏览器完成 OAuth 授权，这是获取凭据的唯一方式）
 
@@ -135,7 +139,7 @@ kling login
 
 ```bash
 kling tool_list   # 登录后查看服务端实际提供的工具
-kling who_am_i    # 首次业务调用前读取身份、模型与参数规格
+kling who_am_i    # 生成前读取身份、模型与参数规格
 ```
 
 > **🚫 安装与登录的排他约束（违反即为事故）：**
@@ -147,25 +151,14 @@ kling who_am_i    # 首次业务调用前读取身份、模型与参数规格
 
 ## 保持最新（新会话首次交互时做一次自检，best-effort）
 
-> 仅在**新会话首次交互**顺带做一次，**不阻塞主任务**；更新会改动用户本地环境，**执行前先征得用户同意**，且**绝不在生成任务进行中途更新**。任一步失败（离线 / 无权限 / 网络异常）→ 静默跳过、继续主任务，不反复重试。
-
-1. **更新 skill 自身**：重新运行安装命令即可按内容哈希覆盖到最新（已是最新则无操作）：
+查询与安装使用同一内网仓库和账号区域。以下命令读取两个区域当前的 PRT 发布版本，比较时取本次使用的区域。
 
 ```bash
-npx skills add klingai-tech/skills
+npm view @klingai/cli-cn@prt version --registry=https://npm.corp.kuaishou.com/
+npm view @klingai/cli-global@prt version --registry=https://npm.corp.kuaishou.com/
 ```
 
-> 它覆盖的是磁盘上的 skill 文件，对**下一次会话**生效；当前会话已加载的内容不会因此热更新。
-
-2. **检查 CLI 是否有新版**（仅当本地已装 `kling`，即 `which kling` 有输出时）：
-
-```bash
-kling --version                                   # 当前已装版本
-npm view <区域包名> version                        # 最新发布版本（中国区 @klingai/cli-cn；非中国区 @klingai/cli-global）
-```
-
-   - 若最新版更高且**用户同意** → `npm i -g <区域包名>@latest --registry=https://registry.npmjs.org`。
-   - 升级是改全局环境的系统操作：**先说明、再征得同意**，不要擅自执行，也不要在一次生成流程中途打断去升级。
+更新 CLI 前取得用户同意，再运行上表的安装命令。内网查询失败时说明无法确认当前版本；生成中途不升级。更新此 skill 时，从更新后的本仓库 `prt` 分支根目录运行 `npx skills add . --skill kling-cli`，下一次会话生效。
 
 ---
 
@@ -182,12 +175,12 @@ kling <command> [args]
 
 人和 Agent 共用同一入口：TTY 下有交互引导，非 TTY 输出 JSON 且绝不阻塞提问。CLI 对鉴权、日志、错误处理做了统一封装。
 
-业务命令与可灵后端 **MCP 工具名 1:1（snake_case）**；客户端命令包括 `login`、`tool_list` 和映射到 `query_membership_and_credits` 的 `account`。共 **20 个命令**，另有帮助和版本选项：
+业务命令与可灵后端 **MCP 工具名 1:1（snake_case）**；客户端命令包括 `login`、`tool_list` 和映射到 `query_membership_and_credits` 的 `account`。常用入口如下：
 
 | # | 命令名 | 分组 | 同步性 | 触达下游 | 一句话说明 |
 |---|--------|------|--------|----------|------------|
 | 1 | `--help`（或不带参数） | 能力发现 | 同步 | 否 | 顶层 `kling --help` 纯本地打印全部命令；`<command> --help` 生成命令尽量读取实时 `who_am_i` 模型声明，其他 MCP 命令读取 `tools/list`（需登录），离线/未登录时回退本地静态用法 |
-| 2 | `who_am_i` | 能力发现 | 同步 | 否 | 返回当前用户身份 + 每个生成命令的可用模型与参数规格；**首次调用先打它** |
+| 2 | `who_am_i` | 能力发现 | 同步 | 否 | 返回当前用户身份 + 每个生成命令的可用模型与参数规格；**生成前核对** |
 | 3 | `text_to_image <prompt>` | 生成 | **异步** | 是 | 文生图，返回 `generationId`，需轮询 `query_tasks`（或加 `--poll` 一步出结果） |
 | 4 | `image_to_image --image <url\|path> <prompt>` | 生成 | **异步** | 是 | 参考图 + prompt 生新图，返回 `generationId`（本地图片自动上传） |
 | 5 | `text_to_video <prompt>` | 生成 | **异步** | 是 | 文生视频，返回 `generationId`，需轮询 `query_tasks` |
@@ -205,6 +198,7 @@ kling <command> [args]
 | 17 | `tool_list` | 能力发现 | 同步 | 否 | 列出后端 MCP server 当前暴露的工具（MCP `tools/list`）：每个工具的 name / description / inputSchema（排障 / 确认服务端实际提供哪些 tools 用） |
 | 18 | `login` | 鉴权 | 同步 | 否（仅 OAuth 服务） | 浏览器 OAuth 登录（DCR + PKCE），token 写入本地 `.credentials` |
 | 19 | `logout` | 鉴权 | 同步 | 是 | 调用 MCP `logout` 注销服务端授权，并清除本地登录态，以便重新授权或切换账号 |
+| 20 | `skill_catalog` | 远端工作流 | 同步 | 否 | 列目录、读取工作流入口或指定包内文件 |
 
 > **端点已内置**：对应区域包安装后开箱即用、无需配置；**不存在任何外部配置口子**（无环境变量、无 `.env`、无 config 命令），也不要尝试探测或指定其他可灵接口地址。
 
@@ -220,9 +214,9 @@ kling <command> [args]
 
 > **新会话首次交互**：可先按「保持最新」一节做一次 best-effort 自检（更新 skill / 看 CLI 是否有新版），不打断主任务、更新前先征得用户同意。
 
-**最简三步**：① `kling login` 登录 → ② `kling tool_list` 看工具，`kling who_am_i` 看身份与模型规格 → ③ `kling <command>` 执行（6 个生成命令均必须显式带 `--model`）。
+新创作先按「选择与读取远端工作流」确定流程，进入生成阶段后使用下列命令。
 
-1. **新会话先 `kling who_am_i`**：一次拿到身份 + 每个生成命令的可用模型与参数规格（必填 / 默认值 / 值域）。后续选模型、配参数都以它为准。
+1. **生成前运行 `kling who_am_i`**：一次拿到身份 + 每个生成命令的可用模型与参数规格（必填 / 默认值 / 值域）。后续选模型、配参数都以它为准。
 2. **不清楚服务端提供哪些能力时用 `kling tool_list`**：列出后端 MCP server 当前真实暴露的工具（`tools/list`）。适合排障、确认某能力是否上线，**需已登录、不扣费**。
 3. **查某个命令怎么传参用 `kling <command> --help`**：对生成命令尽量读取实时 `who_am_i` 模型参数与输入槽位，其他 MCP 命令读取 `tools/list`（工具说明 + inputSchema）；离线 / 未登录时回退本地静态用法。完整模型与参数仍以 `who_am_i` 为准。
 4. **生成必须显式选模型**：`text_to_image` / `image_to_image` / `text_to_video` / `image_to_video` / `omni_ref_video` / `motion_control` 均必须带 `--model <名称>`（取自对应工具的 `who_am_i` 清单）。**CLI 不会替用户自动选默认模型**；`motion_control` 在真实 TTY 中缺少模型时会展示候选模型供用户选择，Agent / 管道 / CI 等非交互环境则在扣费前报错。
@@ -232,7 +226,7 @@ kling <command> [args]
 8. **余额 / 会员看 `account`**：余额不足时展示服务端动态返回的充值链接（勿写死）。
 9. **失败不自动改参重投**：参数类报错先对照 `who_am_i` 把正确写法告诉用户，经确认再重试；不得静默改 prompt / 换模型 / 增删图后自行重投。
 
-典型顺序：登录后 `tool_list` → `who_am_i` →（按需 `<command> --help`）→ `text_to_*` / `image_to_*` / `omni_ref_video` / `motion_control` 带 `--model` 提交 → `query_tasks` 轮询 → 展示 `works[].url`。
+生成阶段的典型顺序：确认流程后 `who_am_i` →（按需 `<command> --help`）→ `text_to_*` / `image_to_*` / `omni_ref_video` / `motion_control` 带 `--model` 提交 → `query_tasks` 轮询 → 展示 `works[].url`。
 
 ---
 
@@ -256,6 +250,7 @@ kling <command> [args]
 
 | 用户意图 | 命令 | 说明 |
 |----------|--------|------|
+| 列出、查找或使用创作工作流 | `skill_catalog` | 见「选择与读取远端工作流」。下列生成命令用于流程确定后的执行阶段。 |
 | 问可灵能做什么 / 有哪些能力（无具体任务） | `who_am_i` | 展示通用能力和当前账号可用模型，见上方「能力介绍」 |
 | 查可用模型 / 指定模型是否可用 / 参数规格 | `who_am_i` | 直接展示与问题相关的能力和限制 |
 | 查账号开放的工具 / 主体库或动作库是否可用 | `tool_list` | 根据服务端实际返回说明工具用途 |
@@ -289,7 +284,7 @@ kling <command> [args]
 
 ### 个人与团队工作区
 
-使用 `who_am_i` 确认登录身份，使用 `tool_list` 检查实时工具和参数。CLI 0.2.4 的 `account` 查询账号余额，会拒绝工作区选项。只有服务端明确声明工作区选择并能验证扣费归属时，才可提交用户要求从指定工作区扣费的任务。
+使用 `who_am_i` 确认登录身份，使用 `tool_list` 检查实时工具和参数。当前 PRT CLI 的 `account` 查询账号余额，会拒绝工作区选项。只有服务端明确声明工作区选择并能验证扣费归属时，才可提交用户要求从指定工作区扣费的任务。
 
 ### Element 主体工作流与兼容约束
 
@@ -350,7 +345,7 @@ kling motion_control --model <model> --image ./subject.png --video ./motion.mp4 
 
 ## 前置条件
 
-- **Node.js 18.17+（18.x）或 20.3+，Kling CLI 0.2.4+**（安装对应区域 npm 包后即可使用）；源码运行方式 `node --experimental-strip-types kling-cli/src/cli.ts <command> [options]` 需要 Node.js 22+，仅适用于已有源码的开发环境。
+- **Node.js 18.17+（18.x）或 20.3+，对应区域的 Kling CLI 内网 `@prt` 版本**；源码运行方式 `node --experimental-strip-types kling-cli/src/cli.ts <command> [options]` 需要 Node.js 22+，仅适用于已有源码的开发环境。
 - **端点已内置，无需配置**：对应区域包安装后开箱即用；**无外部配置口子**（无环境变量、无 `.env`、无 config 命令），不要尝试配置或探测端点地址。
 - **登录态**：保存在用户目录 **`~/.kling/.credentials`**（与包目录无关，升级/重装 CLI 不丢登录态），按**端点 host** 分 section（如 `[klingai.com]`），含 `ACCESS_TOKEN` / `REFRESH_TOKEN` 等（OAuth：DCR + 授权码 + PKCE + RFC 8707 resource）。token 过期由 CLI 用 refresh token **自动静默续期**并回写文件。
 - **任何输出/回复中不要复述端点地址等环境信息**。

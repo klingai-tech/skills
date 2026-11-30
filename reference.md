@@ -87,6 +87,14 @@
 - **`description`**：服务端提供的工具说明；商业化链接等动态说明以这里为准，勿在本地写死。
 - **`inputSchema`**：该工具的 JSON Schema 输入声明，用于排障或确认服务端实际支持的参数。
 
+## skill_catalog（只读工作流目录）
+
+| 调用 | 成功响应字段 |
+| --- | --- |
+| `kling skill_catalog` | `body.workflows[]` 包含 `id`、`name`、`description`、`version` 和 `tools`。 |
+| `kling skill_catalog --id "$workflow_id"` | `body.workflow` 为所选工作流元数据，`body.path` 为入口路径，`body.content` 为正文，`body.files[]` 为包内路径字符串。 |
+| `kling skill_catalog --id "$workflow_id" --path "$file_path"` | `body.path` 和 `body.content` 对应所请求文件，核对 `body.workflow.id` 与 `body.workflow.version` 后使用。 |
+
 ## CLI 轮询结果（--poll / query_tasks --poll）
 
 - **`body.polled`**：true 表示这是轮询聚合结果。
