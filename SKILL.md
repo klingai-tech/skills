@@ -1,6 +1,6 @@
 ---
 name: kling-cli
-version: 0.2.4
+version: 0.2.7
 description: >-
   可灵 AI（Kling）官方 CLI 的使用技能：图片/视频生成、可复用 Element 主体、动作控制。CLI 通过 MCP 服务与可灵交互：
   调用 text_to_image / image_to_image / text_to_video / image_to_video / omni_ref_video / motion_control（模型与参数规格由 who_am_i 动态声明），
@@ -107,10 +107,10 @@ You can also combine agent and skill capabilities to build more complex creative
 
 ```bash
 which kling   # 有输出路径 → 检查版本；未找到 → 进入第 1 步按区域安装
-kling --version   # 本 skill 的完整能力要求 CLI >= 0.2.4
+kling --version   # 本 skill 的完整能力要求 CLI >= 0.2.7
 ```
 
-已安装版本低于 `0.2.4` 时，按已有账号区域升级对应 npm 包后再使用新功能；用户已明确要求升级时直接执行，无需重复确认。CLI 与 skill 分别分发，仅更新 skill 不会升级 CLI。
+已安装版本低于 `0.2.7` 时，按已有账号区域升级对应 npm 包后再使用新功能；用户已明确要求升级时直接执行，无需重复确认。CLI 与 skill 分别分发，仅更新 skill 不会升级 CLI。
 
 自 `0.2.1` 起已移除 `--omni` 简写，所有生成命令统一显式传 `--model <名称>`。混合参考视频使用新命令 `omni_ref_video`，不要把旧 flag 当作该命令的替代。
 
@@ -161,7 +161,7 @@ npx skills add klingai-tech/skills
 
 ```bash
 kling --version                                   # 当前已装版本
-npm view <区域包名> version                        # 最新发布版本（中国区 @klingai/cli-cn；非中国区 @klingai/cli-global）
+npm view <区域包名>@latest version --registry=https://registry.npmjs.org  # 公开稳定版（中国区 @klingai/cli-cn；非中国区 @klingai/cli-global）
 ```
 
    - 若最新版更高且**用户同意** → `npm i -g <区域包名>@latest --registry=https://registry.npmjs.org`。
@@ -229,7 +229,7 @@ kling <command> [args]
 5. **素材直接传本地路径或公网 URL**：按所选命令的帮助传图片、视频或音频素材；本地文件由 CLI 自动 `file_upload`，无需手动上传；**公网 URL（外部 CDN / 外链，或此前可灵任务返回的 `works[].url`）直接透传给服务端，无需先下载、重新上传或本地校验**。素材的格式 / 大小等限制以工具实时声明为准（`kling <command> --help` / `kling tool_list`）。
 6. **提交后立即反馈再轮询**：从响应取 `generationId` 与 `creditsConsumed` 先告知用户；再用 `kling query_tasks <generationId>` 轮询，或提交时加 `--poll [N]` 一步出结果（裸 `--poll` 默认 60s，`--poll 0` 关闭内联轮询）。
 7. **结果在 `works[]`**：提取原片链接并按「结果展示」交付。视频有独立预览时优先用预览播放。
-8. **余额 / 会员看 `account`**：余额不足时展示服务端动态返回的充值链接（勿写死）。
+8. **余额 / 会员看 `account`**：提交因余额不足被拒时，按「余额不足与充值」处理。
 9. **失败不自动改参重投**：参数类报错先对照 `who_am_i` 把正确写法告诉用户，经确认再重试；不得静默改 prompt / 换模型 / 增删图后自行重投。
 
 典型顺序：登录后 `tool_list` → `who_am_i` →（按需 `<command> --help`）→ `text_to_*` / `image_to_*` / `omni_ref_video` / `motion_control` 带 `--model` 提交 → `query_tasks` 轮询 → 展示 `works[].url`。
@@ -248,7 +248,7 @@ kling <command> [args]
 - **按声明设置参数并核对组合限制**：根据创作意图选择入口，再按当前账号的 `who_am_i` 和工具说明检查所选模型的参数、默认值、可用组合与输入兼容性。用户明确要求的规格应显式传入相应参数。如果当前入口或模型无法满足，说明限制，等用户确认可用规格后再提交。
 - **图片生成**：按所选模型的 `arguments` 核对分辨率、出图张数和生成模式，按 `inputs` 核对参考图数量和槽位。用户要连贯组图时，按声明设置组图模式和出图张数，并在提示词中说明每张图的内容和共用的主体、风格。
 - 输入除单类数量外，还可能有 **`combinedItemCap` 合计上限**（跨输入槽位与 `elements` 等数组参数）。`image_to_video` / `omni_ref_video` 会在上传前校验相关槽位、必填输入和合计数量；不要把各类上限相加后当作允许总量。字段见 [reference.md](./reference.md)。
-- 参数校验（必填、值域、未声明参数）由服务端在**扣费前**完成，报错信息会列出问题项；遇到参数类报错应把服务端信息翻译给用户。
+- 提交前，CLI 按模型声明检查参数名、无默认值的必填项和枚举值。若有默认值，可省略该项。仅当 `duration.allowedValues` 全为整数字符串或整数时，CLI 才对时长作枚举校验。遇到本地校验错误时，向用户说明具体参数和模型允许的取值。
 
 ---
 
@@ -272,7 +272,7 @@ kling <command> [args]
 | 上传本地素材 | `file_upload` | 仅本地文件需要上传（返回公网 URL）；已是公网 URL 的素材无需上传，直接作 `--image` 传给生成命令 |
 | 查会员 / 账户身份 / 查余额 | `account` | 返回 userId + membership + 可用灵感值（直接展示） |
 | 查询或选择个人 / 团队工作区 | `who_am_i` → `tool_list` | 核对实时能力。仅在能确认所需工作区和计费归属时提交生成。 |
-| 充值 / 余额不足 / 开通会员 | `account` | 展示服务端返回的充值/会员链接（**动态取自 MCP，勿写死**，见「余额不足与充值」） |
+| 充值 / 余额不足 / 开通会员 | `account` | 核对余额，按「余额不足与充值」提供同区域会员入口 |
 | 登出 / 退出当前账号 | `logout` | MCP 注销成功后清除本地登录态；成功即结束，不自动重新登录 |
 | 切换账号 / 换一个账号登录 | `logout` → `login` → `who_am_i` | 必须按顺序执行；`logout` 或 `login` 任一步失败都立即停止；新授权完成后验证账号 |
 | 仅说「用可灵生成」等模糊意图 | — | **先问清是图还是视频，再提交** |
@@ -289,7 +289,7 @@ kling <command> [args]
 
 ### 个人与团队工作区
 
-使用 `who_am_i` 确认登录身份，使用 `tool_list` 检查实时工具和参数。CLI 0.2.4 的 `account` 查询账号余额，会拒绝工作区选项。只有服务端明确声明工作区选择并能验证扣费归属时，才可提交用户要求从指定工作区扣费的任务。
+使用 `who_am_i` 确认登录身份，使用 `tool_list` 检查实时工具和参数。CLI 0.2.7 的 `account` 查询账号余额，会拒绝工作区选项。只有服务端明确声明工作区选择并能验证扣费归属时，才可提交用户要求从指定工作区扣费的任务。
 
 ### Element 主体工作流与兼容约束
 
@@ -350,11 +350,11 @@ kling motion_control --model <model> --image ./subject.png --video ./motion.mp4 
 
 ## 前置条件
 
-- **Node.js 18.17+（18.x）或 20.3+，Kling CLI 0.2.4+**（安装对应区域 npm 包后即可使用）；源码运行方式 `node --experimental-strip-types kling-cli/src/cli.ts <command> [options]` 需要 Node.js 22+，仅适用于已有源码的开发环境。
+- **Node.js 18.17+（18.x）或 20.3+，Kling CLI 0.2.7+**（安装对应区域 npm 包后即可使用）；源码运行方式 `node --experimental-strip-types kling-cli/src/cli.ts <command> [options]` 需要 Node.js 22+，仅适用于已有源码的开发环境。
 - **端点已内置，无需配置**：对应区域包安装后开箱即用；**无外部配置口子**（无环境变量、无 `.env`、无 config 命令），不要尝试配置或探测端点地址。
 - **登录态**：保存在用户目录 **`~/.kling/.credentials`**（与包目录无关，升级/重装 CLI 不丢登录态），按**端点 host** 分 section（如 `[klingai.com]`），含 `ACCESS_TOKEN` / `REFRESH_TOKEN` 等（OAuth：DCR + 授权码 + PKCE + RFC 8707 resource）。token 过期由 CLI 用 refresh token **自动静默续期**并回写文件。
 - **任何输出/回复中不要复述端点地址等环境信息**。
-  - **唯一例外**：服务端主动返回的**面向用户的商业化链接**（会员订阅 / 充值入口），即使其 host 与端点相同，也**可以**原样展示给用户（见下「余额不足与充值」）。该链接**只能取自服务端动态返回的内容（MCP 工具的 description / 报错文本），严禁在本地写死 URL**。
+  - 面向用户的会员或充值入口按下方「余额不足与充值」处理。
 
 ### 凭据纪律
 
@@ -427,10 +427,9 @@ kling motion_control --model <model> --image ./subject.png --video ./motion.mp4 
 
 ### 余额不足与充值
 
-- **触发场景**：① 提交生成时服务端报「灵感值不足 / 余额不足 / 配额用尽」类错误；② `account` 显示 `availableRemainCredits` 为 0 或过低；③ 用户**主动要求充值 / 开通会员**。
-- **应对**：向用户说明当前情况，并**提供充值 / 会员订阅链接**，引导其前往充值；充值是计费操作，**CLI / MCP 无法代为完成**（只读额度），只能给链接。
-- **链接来源（关键约束）**：充值链接由**服务端动态提供**——来自 `query_membership_and_credits` 工具的 description（`tools/list` 元数据）或服务端的余额不足报错文本。**严禁在本地或本 skill 中写死该 URL**：服务端可能随区域/活动变更链接，写死会过期或给错区域的用户。取到什么就展示什么，取不到则提示用户「请在可灵官网/App 的会员中心充值」，不要编造链接。
-- 充值不重新登录、不重试生成；用户充值完成后，可再次 `account` 确认 `availableRemainCredits` 已到账，再重新提交（重试需用户确认）。
+- 生成提交返回 `TASK.PointNotEnough` 时，按 CLI 的 stderr 提示运行 `kling account` 核对当前账号余额。若 CLI 提示服务端错误码冲突，只报告原因待确认，并核对余额。
+- CLI 从 `query_membership_and_credits` 的工具说明中筛选同区域官方 HTTPS 页面。能确定唯一入口时，向用户展示 CLI 给出的链接；否则引导用户用当前可灵账号登录对应站点，进入会员中心。用户主动询问充值时也按此规则提供入口。
+- 充值后回到原会话。已有 `generationId` 时先用 `query_tasks` 查原任务。只有确认上次没有创建任务、没有扣费且余额充足，才在用户同意后重新提交。
 
 ### 工具调用 / 业务错误
 
@@ -440,7 +439,7 @@ kling motion_control --model <model> --image ./subject.png --video ./motion.mp4 
 2. 模型相关报错（如 model 不合法）→ 先 `who_am_i` 查可用模型再修正。
 3. `query_tasks` 报 `Generation not found` → generationId 错误或非本人，核对后重试，**不得捏造 generationId**。
 4. 响应缺少 `generationId` → 提交可能未成功，向用户说明，不得编造。
-5. **遇到笼统报错（如「服务暂时不可用」「非法参数，请拉取最新 who_am_i」等被吞掉真实原因的提交失败）→ 先看 CLI 打到 stderr 的 `who_am_i` 输入/参数声明**，对照核对**参考图数量与配对**（例如多参考模型 `kling-image-v2_1-multi-ref` 要求至少 2 张「不同」参考图，且每个 `subject_image_N` 必须配同 URL 的 `raw_subject_image_N`；`raw` 副本不算作额外参考）。**这是参数校验类失败、不扣费**。
+5. **遇到笼统报错（如「服务暂时不可用」「非法参数，请拉取最新 who_am_i」等被吞掉真实原因的提交失败）→ 先看 CLI 打到 stderr 的 `who_am_i` 输入/参数声明**，对照核对**参考图数量与配对**（例如多参考模型 `kling-image-v2_1-multi-ref` 要求至少 2 张「不同」参考图，且每个 `subject_image_N` 必须配同 URL 的 `raw_subject_image_N`；`raw` 副本不算作额外参考）。仅凭笼统错误无法确认是否创建任务或扣费。
    - ⚠️ **不得主动替用户改参数/换模型/增删图后重投**：应把**修正后的正确命令写法**（依 `who_am_i` 声明）提示给用户，说明原因，由**用户确认**后再执行。绝不静默改写用户意图。
 
 ### 出错时的行为准则
@@ -481,7 +480,7 @@ kling logout                            # 注销服务端授权并清除本地�
 - **自检优先**：拿不准某命令怎么传参时，先 `kling <command> --help`（生成命令读实时 who_am_i，其他 MCP 命令读 tools/list）；要全量模型/参数规格则 `kling who_am_i`；不确定服务端有哪些工具用 `kling tool_list`。
 - 分辨率速查汇总了不同模型的档位。各 flag 的**合法取值（含大小写）与默认值以当前模型的 `who_am_i` 声明为准**；未提供的参数由服务端回填默认值。
 - 全局 flag：`--quiet` / `-q`（紧凑单行 JSON）、`--help` / `-h`（顶层或单命令帮助）、`--version` / `-v`（CLI 版本）。生成统一使用 `--model`；`--omni` 已移除。
-- **遥测 flag（通过本 skill 调用时，每条 `kling` 命令都应附带）**：`--skill-name kling-cli --skill-version <本 skill 版本>`（版本取自本文件 frontmatter 的 `version`）。纯遥测：除服务端统计 skill 使用情况外，`kling login` 时它还决定 OAuth 注册上报的 `client_name` 后缀（带 flag → `<运行时>_skill`，如 `cursor_skill`；不带 → `<运行时>_cli`），用于区分「skill 驱动」与「用户直接使用 CLI」。**不影响任何功能、不参与鉴权/灰度**，缺失也不报错。
+- **遥测 flag（通过本 skill 调用时，每条 `kling` 命令都应附带）**：`--skill-name kling-cli --skill-version <本 skill 版本>`（版本取自本文件 frontmatter 的 `version`）。纯遥测：除服务端统计 skill 使用情况外，`kling login` 时它还决定 OAuth 注册上报的 `client_name` 后缀（带 flag → `<运行时>_skill`，如 `cursor_skill`；不带 → `<运行时>_cli`），用于区分「skill 驱动」与「用户直接使用 CLI」。在 WorkBuddy、CodeBuddy、QwenWork 中，CLI 会优先识别外层宿主来构造名称。
 - **追踪参数 `taskTraceId` / `rationale`（面向 Agent，纯埋点、不影响任何功能，也不在 CLI `--help` 中展示）**：
   - **先读服务端声明再传参**：这两个参数由服务端在 `tool_list` 各工具的 inputSchema 中声明（追踪参数以 `tool_list` 为准，不依赖生成命令帮助）。Agent 传参前应**仔细读一遍 `kling tool_list`**，确认工具当前支持的参数（含这两个追踪参数）后再组装 CLI 命令，不要凭记忆传。
   - `--task-trace-id <id>`：把**同一用户任务**下逻辑连续的多条命令归并到同一链路（如「先生成图、再把图转成视频」的 `text_to_image` → `image_to_video` → `query_tasks` 全程复用同一个 ID）。Agent 应在任务开始时生成一个 UUIDv7（标准带连字符格式），并在该任务的每条 `kling` 命令上传同一个值；用户切到不相关的新任务时换一个全新 ID。不传时 CLI 会**静默生成**一个 UUIDv7（标准带连字符格式）（单条命令内部的上传/提交/轮询仍归并），但**跨命令链路**只有显式传值才能串起来。

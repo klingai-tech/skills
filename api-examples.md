@@ -77,7 +77,7 @@ CLI 是可灵后端 MCP server 的薄客户端：业务调用由 CLI 统一封�
 - `inputs[].inputType` 当前仅 `"URL"`；`url` 须公网可访问：外部公网 URL（CDN / 外链、此前任务返回的 `works[].url`）直接使用，本地文件先 `file_upload` 换取 URL。`text_to_*` 通常无 inputs。
 - 可选追踪参数（纯埋点、不参与校验、不透传下游；以 `tool_list` 的 inputSchema 声明为准）：`taskTraceId`（全部工具；CLI 全局 flag `--task-trace-id`，同一任务链复用同一 ID，不传时 CLI 静默生成 UUIDv7（标准带连字符格式））、`rationale`（6 个生成工具；CLI flag `--rationale`，说明创作意图与参数理由，不传时 CLI 自动传空串）。
 
-服务端在转发下游（扣费）前做本地校验，任一不过即报参数错误（**聚合列出所有问题项**）：model 在清单内、argument 名非空/不重复/已声明、必填不缺、值域命中、inputs 同理。
+CLI 在提交前按模型声明检查必填项、参数名和枚举值，遇到本地错误即停止。通过后，服务端在转发下游前继续校验：model 在清单内、argument 名非空/不重复/已声明、必填不缺、值域命中、inputs 同理。
 
 返回（GenerationSubmitResult）：
 
@@ -139,7 +139,7 @@ kling omni_ref_video --model <model> --image ./ref.jpg --audio ./voice.mp3 \
 
 标准版可灵 4.0 的 HDR 档位为 `1080p` 和 `4k`，`hdr` 默认 `none`，仅选 4K 时仍使用默认值。720p 和 4.0 Flash 不支持 HDR 输出。已有 HDR 视频转为 SDR 后可用作参考、编辑或视频主体素材。
 
-所有生成命令复用上方提交响应，随后按 `generationId` 调用 `query_tasks`，从 `works[].url` 取结果。CLI 版本依据为 [`@klingai/cli-cn@0.2.4`](https://www.npmjs.com/package/@klingai/cli-cn/v/0.2.4)，具体模型能力仍由运行时声明决定。
+所有生成命令复用上方提交响应，随后按 `generationId` 调用 `query_tasks`，从 `works[].url` 取结果。CLI 版本依据为 [`@klingai/cli-cn@0.2.7`](https://www.npmjs.com/package/@klingai/cli-cn/v/0.2.7)，具体模型能力仍由运行时声明决定。
 
 ## query_tasks
 
@@ -236,7 +236,7 @@ kling feedback --summary "Generation completed with an empty works list" \
 
 `membershipType`：`NORMAL` / `VIP` / `SVIP` / `SSVIP` / `SSSVIP`；`availableRemainCredits` 为用户可见的灵感值，无需换算。
 
-> 使用 `kling account` 查询当前账号余额。CLI 0.2.4 会拒绝工作区选项，余额响应不标识工作区或计费归属。
+> 使用 `kling account` 查询当前账号余额。CLI 0.2.7 会拒绝工作区选项，余额响应不标识工作区或计费归属。
 
 ## 工具发现（CLI `tool_list`）
 
