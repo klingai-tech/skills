@@ -63,15 +63,6 @@ Add this entry to `opencode.json`, then run `opencode mcp auth kling-ai` to auth
 
 For China accounts, replace the URL with `https://klingai.com/mcp`. See the [OpenCode MCP guide](https://opencode.ai/docs/mcp-servers/).
 
-## Connect from Manus
-
-In Manus, open **Connectors** → **Create** → **Add MCP by URL**. Add the endpoint for your Kling account region and authorize that account if prompted.
-
-- Global: name the server `Kling AI Global` and use `https://kling.ai/mcp`.
-- China: name the server `Kling AI China` and use `https://klingai.com/mcp`.
-
-See the [Manus MCP connector guide](https://manus.im/docs/integrations/mcp-connectors) and its [custom MCP setup instructions](https://www.manus.im/features/connectors#custom-mcp-server-and-api-key).
-
 ## Use Kling MCP in n8n workflows
 
 Add n8n's **MCP Client** node to a workflow and configure **Server Transport** as Streamable HTTP. Use the endpoint for your Kling account region, then choose OAuth2 authentication and complete the authorization flow.
