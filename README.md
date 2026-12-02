@@ -83,6 +83,27 @@ hermes skills install skills-sh/klingai-tech/skills/kling-cli
 
 Install the regional Kling CLI package and sign in as described above before using the Skill. See the [Hermes skills guide](https://hermes-agent.nousresearch.com/docs/user-guide/features/skills).
 
+## Use Kling in Manus
+
+### Import the official Kling CLI Skill
+
+In Manus, open **Skills → + Add → Import from GitHub** and enter the official repository URL:
+
+`https://github.com/klingai-tech/skills`
+
+The repository has a root `SKILL.md`. This Skill guides the Kling CLI workflow; install the CLI package for your account region as described above and authorize that regional Kling account.
+
+### Connect Kling MCP
+
+In Manus, open **Connectors → Create → Add MCP by URL** and use the endpoint for your Kling account region:
+
+- Global: `https://kling.ai/mcp`
+- China: `https://klingai.com/mcp`
+
+Complete OAuth with the matching regional Kling account. This creates a user-configured Custom MCP connection. Manus Skill import and MCP connection are separate setup paths; neither is a prebuilt Manus connector listing or bundled Manus Plugin.
+
+See the [Manus Skill sharing guide](https://help.manus.im/en/articles/14753565-how-to-share-and-use-skills-in-manus) and [Manus MCP connector guide](https://www.manus.im/features/connectors).
+
 ## Other official plugin integrations
 
 - [Cursor](https://github.com/klingai-tech/cursor-plugin)
