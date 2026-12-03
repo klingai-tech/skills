@@ -8,7 +8,7 @@ Install the official Kling CLI Skill in a compatible coding agent:
 npx skills add klingai-tech/skills
 ```
 
-The Skill uses the Kling CLI. Choose the package for the region of your Kling account; the Global and China accounts, credits, and tasks are separate.
+The Skill uses the Kling CLI. Choose the package for the region of your Kling account; the Global and China accounts, credits, and tasks are separate. All package installation and MCP client configuration commands in this guide are user-run setup steps; the Skill never installs global packages, modifies client MCP configurations, or sends issue feedback without explicit user confirmation.
 
 | Region | Official plugin source | Copilot CLI | VS Code | Standalone CLI | Plugin MCP endpoint |
 | --- | --- | --- | --- | --- | --- |
