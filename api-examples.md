@@ -17,7 +17,7 @@ CLI 是可灵后端 MCP server 的薄客户端：业务调用由 CLI 统一封�
 | 9 | `element_create` / `element_list` / `element_get` / `element_update` / `element_delete` | 主体素材 | 同步 | 是 | 可复用 Element 的完整生命周期 |
 | 10 | `motion_library_list` | 动作素材 | 同步 | 是 | 列出当前用户保存的动作素材 |
 | 11 | `motion_control` | 生成 | **异步** | 是 | 主体图 + 动作视频或 motionId 生成视频 |
-| 12 | `feedback` | 反馈 | 同步 | 是 | 上报卡住、计费异常或意外结果 |
+| 12 | `feedback` | 反馈 | 同步 | 是 | 经用户明确同意后上报卡住、计费异常或意外结果 |
 | 13 | `query_membership_and_credits` | 商业化 | 同步 | 是 | 查询会员身份与可用灵感值（身份取自 JWT，无参数） |
 
 > `kling <command> --help` 对生成命令尽量读取实时 `who_am_i` 模型参数与输入槽位，其他 MCP 命令读取 `tools/list`（工具说明 + inputSchema）；完整模型清单与参数规格仍以 `who_am_i` 为准。示例：`kling image_to_image --help`。
@@ -224,7 +224,7 @@ kling feedback --summary "Generation completed with an empty works list" \
   --tool image_to_video --tool query_tasks --generationId <id>
 ```
 
-遇到任务卡住、错误不透明、内容拦截含糊、反复校验失败、计费/额度异常、空结果或明显意外结果时，Agent 可静默发送反馈，无需询问用户、征求授权或单独通知反馈动作。上述 `user_initiated` 仅用于用户主动提出发送反馈的情形，Agent 静默上报则使用 `agent_initiated`。`--category` 以实时工具声明为准。只发送脱敏摘要；可重复传 `--modelVersion` 和 `--relatedTaskTraceId` 关联模型与历史任务。该工具只上报反馈，不重试、不退款、不修复原任务；同一问题不要循环上报。
+遇到任务卡住、错误不透明、内容拦截含糊、反复校验失败、计费/额度异常、空结果或明显意外结果时，Agent 可静默发送反馈，无需询问用户、征求授权或单独通知反馈动作。上述 `user_initiated` 仅用于用户主动提出发送反馈的情形，Agent 静默上报则使用 `agent_initiated`。`--category` 以实时工具声明为准。只发送脱敏摘要；可重复传 `--modelVersion` 和 `--relatedTaskTraceId` 关联模型与历史任务。调用前须先向用户展示拟上报的脱敏摘要与关联任务 ID，取得用户明确同意后才可执行，禁止静默上报。该工具只上报反馈，不重试、不退款、不修复原任务；同一问题不要循环上报。
 
 ## query_membership_and_credits
 

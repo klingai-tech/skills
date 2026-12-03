@@ -64,6 +64,7 @@
 
 ## feedback
 
+- 调用前必须向用户展示拟上报的脱敏摘要、分类和关联 ID，取得用户明确同意后才可发送；禁止未经确认自动或静默上报。
 - 返回服务端确认信息；该工具只记录反馈，不会重试、退款或修复原任务。
 - 请求的 `extra` 可携带关联的 `generationId[]` / `modelVersion[]` / `taskTraceId[]`，分别来自可重复的 `--generationId` / `--modelVersion` / `--relatedTaskTraceId`；不假定服务端响应会回显这些字段。
 
