@@ -8,7 +8,9 @@ Install the official Kling CLI Skill in a compatible coding agent:
 npx skills add klingai-tech/skills
 ```
 
-The Skill uses the Kling CLI. Choose the package for the region of your Kling account; the Global and China accounts, credits, and tasks are separate.
+The Skill covers image, video, and audio generation (including Audio 1.0, voice library, professional audio edits, and MP3/WAV stem downloads as they roll out by account access). After login, run `kling skill_catalog` to browse creative workflows, and `kling tool_list` / `kling who_am_i` to inspect models and tools available to your account. [CLI examples](./api-examples.md)
+
+Choose the package for the region of your Kling account; the Global and China accounts, credits, and tasks are separate.
 
 | Region | Official plugin source | Copilot CLI | VS Code | Standalone CLI | Plugin MCP endpoint |
 | --- | --- | --- | --- | --- | --- |

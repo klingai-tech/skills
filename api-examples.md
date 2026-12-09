@@ -6,7 +6,7 @@ CLI 是可灵后端 MCP server 的薄客户端：业务调用由 CLI 统一封�
 
 | # | 工具名 | 分组 | 同步性 | 触达下游 | 一句话说明 |
 |---|--------|------|--------|----------|------------|
-| 1 | `who_am_i` | 能力发现 | 同步 | 否 | 身份 + 各生成工具可用模型与参数规格；**新会话先调** |
+| 1 | `who_am_i` | 能力发现 | 同步 | 否 | 身份 + 各生成工具可用模型与参数规格；**生成前核对** |
 | 2 | `text_to_image` | 生成 | **异步** | 是 | 文生图，返回 `generationId`，需轮询 `query_tasks` |
 | 3 | `image_to_image` | 生成 | **异步** | 是 | 参考图 + prompt 生图（需 inputs），返回 `generationId` |
 | 4 | `text_to_video` | 生成 | **异步** | 是 | 文生视频，返回 `generationId`，需轮询 `query_tasks` |
@@ -19,10 +19,14 @@ CLI 是可灵后端 MCP server 的薄客户端：业务调用由 CLI 统一封�
 | 11 | `motion_control` | 生成 | **异步** | 是 | 主体图 + 动作视频或 motionId 生成视频 |
 | 12 | `feedback` | 反馈 | 同步 | 是 | 上报卡住、计费异常或意外结果 |
 | 13 | `query_membership_and_credits` | 商业化 | 同步 | 是 | 查询会员身份与可用灵感值（身份取自 JWT，无参数） |
+| 14 | `skill_catalog` | 远端工作流 | 同步 | 是 | 列目录、读取入口和引用文件 |
+| 15 | `text_to_audio` | 生成 | **异步** | 是 | 文生音频（快速 / 专业），可引用音色，返回 `generationId` |
+| 16 | `audio_edit` | 生成 | **异步** | 是 | 编辑一条 `canEdit=true` 的专业音频作品，返回新 `generationId` |
+| 17 | `voice_create` / `voice_list` / `voice_update` / `voice_delete` | 音色素材 | 同步 | 是 | 个人音色的创建、列表（含官方音色）、改名与删除 |
 
 > `kling <command> --help` 对生成命令尽量读取实时 `who_am_i` 模型参数与输入槽位，其他 MCP 命令读取 `tools/list`（工具说明 + inputSchema）；完整模型清单与参数规格仍以 `who_am_i` 为准。示例：`kling image_to_image --help`。
 
-客户端入口另有 `login`、`tool_list` 和 `account`（映射 `query_membership_and_credits`）；`logout` 调用同名 MCP 工具，成功后清除本地凭据。完整 20 个 CLI 命令见 [SKILL.md](./SKILL.md)。以下 JSON 是协议说明，不应绕过 CLI 直接发送请求。
+客户端入口另有 `login`、`tool_list` 和 `account`（映射 `query_membership_and_credits`）；`logout` 调用同名 MCP 工具，成功后清除本地凭据。CLI 命令见 [SKILL.md](./SKILL.md)。以下 JSON 是协议说明，不应绕过 CLI 直接发送请求。
 
 ## who_am_i
 
@@ -56,7 +60,7 @@ CLI 是可灵后端 MCP server 的薄客户端：业务调用由 CLI 统一封�
 
 ## 生成类工具通用协议
 
-6 个生成工具（含 `omni_ref_video` / `motion_control`）共用同一套入参信封与返回结构：
+8 个生成工具（含 `omni_ref_video` / `motion_control`）共用同一套入参信封与返回结构：
 
 ```json
 {
@@ -74,8 +78,8 @@ CLI 是可灵后端 MCP server 的薄客户端：业务调用由 CLI 统一封�
 - `model` 必填，必须来自 who_am_i 该工具的清单。
 - CLI 统一传 `--model <名称>`；自 `0.2.1` 起已移除 `--omni`，指定系列也必须使用完整模型名。
 - `arguments[].value` **一律为字符串**；省略选填项由服务端回填默认值。
-- `inputs[].inputType` 当前仅 `"URL"`；`url` 须公网可访问：外部公网 URL（CDN / 外链、此前任务返回的 `works[].url`）直接使用，本地文件先 `file_upload` 换取 URL。`text_to_*` 通常无 inputs。
-- 可选追踪参数（纯埋点、不参与校验、不透传下游；以 `tool_list` 的 inputSchema 声明为准）：`taskTraceId`（全部工具；CLI 全局 flag `--task-trace-id`，同一任务链复用同一 ID，不传时 CLI 静默生成 UUIDv7（标准带连字符格式））、`rationale`（6 个生成工具；CLI flag `--rationale`，说明创作意图与参数理由，不传时 CLI 自动传空串）。
+- `inputs[].inputType` 按模型槽位选择。音色输入用 `{name, inputType: "VOICE_ID", voiceId}`，URL 输入用 `{name, inputType: "URL", url}`；`url` 须公网可访问：外部公网 URL（CDN / 外链、此前任务返回的 `works[].url`）直接使用，本地文件先 `file_upload` 换取 URL。`text_to_*` 通常无 inputs。
+- 可选追踪参数（纯埋点、不参与校验、不透传下游；以 `tool_list` 的 inputSchema 声明为准）：`taskTraceId`（全部工具；CLI 全局 flag `--task-trace-id`，同一任务链复用同一 ID，不传时 CLI 静默生成 UUIDv7（标准带连字符格式））、`rationale`（8 个生成工具；CLI flag `--rationale`，说明创作意图与参数理由，不传时 CLI 自动传空串）。
 
 CLI 在提交前按模型声明检查必填项、参数名和枚举值，遇到本地错误即停止。通过后，服务端在转发下游前继续校验：model 在清单内、argument 名非空/不重复/已声明、必填不缺、值域命中、inputs 同理。
 
@@ -139,7 +143,49 @@ kling omni_ref_video --model <model> --image ./ref.jpg --audio ./voice.mp3 \
 
 标准版可灵 4.0 的 HDR 档位为 `1080p` 和 `4k`，`hdr` 默认 `none`，仅选 4K 时仍使用默认值。720p 和 4.0 Flash 不支持 HDR 输出。已有 HDR 视频转为 SDR 后可用作参考、编辑或视频主体素材。
 
-所有生成命令复用上方提交响应，随后按 `generationId` 调用 `query_tasks`，从 `works[].url` 取结果。CLI 版本依据为 [`@klingai/cli-cn@0.2.7`](https://www.npmjs.com/package/@klingai/cli-cn/v/0.2.7)，具体模型能力仍由运行时声明决定。
+所有生成命令复用上方提交响应，随后按 `generationId` 调用 `query_tasks`，按 `contentType` 读取图片、视频或音频结果。CLI 版本和区域包见 [安装说明](./SKILL.md)，模型能力以当前账号返回值为准。
+
+## 音频与音色（Kling Audio 1.0）
+
+```bash
+# 能力与音色
+kling who_am_i --tools text_to_audio --tools audio_edit
+kling voice_list                                   # userVoices[] 个人 / ttsVoices[] 官方
+kling voice_create --url ./narrator.wav --name "旁白"  # 本地文件自动上传，返回 id
+
+# 快速模式纯文本（默认 mode=fast，count=1）
+kling text_to_audio --model kling-audio-v1_0 "成年女性用普通话说：欢迎收听今日节目。" --poll 180
+
+# 专业模式 + 个人/官方音色；<<<audio_1>>> 对应第一个 --voice
+kling text_to_audio --model kling-audio-v1_0 --mode pro --voice VOICE_ID \
+  "<<<audio_1>>>说：欢迎收听今日节目。背景播放轻柔钢琴声。" --poll 300
+
+# 编辑专业作品：源作品占 audio_1，追加音色从 voice_2 起
+kling audio_edit --model kling-audio-v1_0 --source_work WORK_REF --voice OFFICIAL_ID \
+  "请用<<<voice_2>>>平静地说：欢迎收听今日节目。保留轻柔的钢琴背景。" --poll 300
+
+# 按格式下载（快速=整轨单文件，专业/编辑=四轨 ZIP）
+kling query_tasks GENERATION_ID --workRef WORK_REF --format MP3
+
+# Omni 视频引用音色（槽位须声明 VOICE_ID；可与 --audio 混用）
+kling omni_ref_video --model kling-video-v4_0 --image ./ref.jpg --voice VOICE_ID "图片1的角色用音频1的音色说：你好" --poll 300
+```
+
+MCP 入参示例：
+
+```json
+{"model":"kling-audio-v1_0","arguments":[{"name":"prompt","value":"<<<audio_1>>>说：欢迎收听今日节目。"},{"name":"mode","value":"pro"},{"name":"count","value":"1"}],"inputs":[{"name":"audio_1","inputType":"VOICE_ID","voiceId":"ID_FROM_VOICE_CREATE"}]}
+```
+
+```json
+{"generationId":"GENERATION_ID","download":{"workRef":"WORK_REF_FROM_QUERY_TASKS","format":"WAV"}}
+```
+
+- 快速模式最多 3 个参考音色，专业模式最多 10 个；`count` 取值以 `who_am_i` 与账号权益为准。提示词加权长度上限见 `who_am_i` 的 `maxWeightedLength`。
+- `voice_create` 素材须为清晰单人人声，时长、大小与名称长度限制见 `tool_list` 中的工具说明（服务端前置校验）。
+- 查询结果中的音频作品含 `audio_mp3` / `audio_wav` / `durationMs` / `canEdit` / `workRef` / `audioDownload`；`workRef` 每次查询可能变化，下载与编辑用最近一次查询的值。
+
+下载前检查 `audioDownload.formats`；需要两种格式时等待前一次准备完成，再使用最新引用请求下一种。返回 `download.url` 和 `download.fileName`。
 
 ## query_tasks
 
@@ -236,7 +282,7 @@ kling feedback --summary "Generation completed with an empty works list" \
 
 `membershipType`：`NORMAL` / `VIP` / `SVIP` / `SSVIP` / `SSSVIP`；`availableRemainCredits` 为用户可见的灵感值，无需换算。
 
-> 使用 `kling account` 查询当前账号余额。CLI 0.2.7 会拒绝工作区选项，余额响应不标识工作区或计费归属。
+> 使用 `kling account` 查询当前账号余额。此版本 CLI 会拒绝工作区选项，余额响应不标识工作区或计费归属。
 
 ## 工具发现（CLI `tool_list`）
 

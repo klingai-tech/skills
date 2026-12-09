@@ -2,7 +2,7 @@
 
 完整协议与示例见同目录 **`api-examples.md`**。CLI 返回 `{ ok, status, body }`，`body` 为工具结果（已自动解析 JSON 文本块）。
 
-> 响应字段统一 **camelCase**（服务端契约）；旧版服务端可能仍返回 snake_case 同义字段（如 `generation_id`），CLI 两种都能解析，Agent 读取输出时按同一字段理解。
+> 常用响应字段使用 **camelCase**（服务端契约）；旧版服务端可能仍返回 snake_case 同义字段（如 `generation_id`），CLI 两种都能解析，Agent 读取输出时按同一字段理解。
 
 `kling <command> --help` 对生成命令尽量读取实时 `who_am_i` 模型参数与输入槽位，其他 MCP 命令读取 `tools/list`（工具说明 + inputSchema）；获取失败时回退本地静态用法。完整模型清单与参数规格见下方 `who_am_i`。
 
@@ -14,11 +14,11 @@
   - **`[].alias`**：对外别名（可能不出现）。
   - **`[].description`**：模型说明，**Agent 选型的主要依据**（适用场景、是否推荐等；可能不出现）。
   - **`[].arguments[]`**：`{ name, required, default?, allowedValues?, description? }`。
-  - **`[].inputs[]`**：`{ name, required, description? }`（参考资源声明）。
+  - **`[].inputs[]`**：`{ name, required, description?, allowedInputTypes? }`（参考资源声明）。
   - **`[].combinedItemCap`**（可选）：`{ maxItems, inputPrefixes, arguments }`，声明跨类型素材的合计数量上限。`maxItems` 为非负整数；`inputPrefixes` 匹配计入总量的输入名称前缀；`arguments` 指定计入总量的 JSON 数组参数名（如 `elements`）。总量 = 匹配前缀的输入个数 + 指定数组参数的元素个数，不能用各类上限之和替代。
 - **`authMode`**：鉴权模式（OAuth 登录态下为 `oauth`）。
 
-## 异步生成工具提交成功后（text_to_image / image_to_image / text_to_video / image_to_video / omni_ref_video / motion_control）
+## 异步生成工具提交成功后（text_to_image / image_to_image / text_to_video / image_to_video / omni_ref_video / motion_control / text_to_audio / audio_edit）
 
 主体库（`element_*`）为同步操作，响应见下方「主体库（Element 工具）」；创建主体返回持久主体 `id`，不使用 `generationId` 或 `query_tasks` 轮询。
 
@@ -38,11 +38,20 @@
 - **`createTime`** / **`finishTime`**：毫秒时间戳（未完成时 finishTime 为 0）。
 - **`works[]`**：产出列表：
   - **`status`**：单个产出状态。
-  - **`contentType`**：`image` / `video`。
+  - **`contentType`**：`image` / `video` / `audio`。
   - **`url`**：原始资源 URL（带水印，默认下载地址）。
   - **`urlWithoutWatermark`**：无水印原始资源 URL（用户要求时提供）。
   - **`previewUrl`** / **`previewUrlWithoutWatermark`**：服务端提供独立视频预览时返回的播放地址。
   - **`coverUrl`** / **`coverUrlWithoutWatermark`**：封面 URL。
+  - 音频作品另有：**`audio_mp3`** / **`audio_wav`**（整轨试听地址，按可用性返回）、**`durationMs`**、**`canEdit`**（可作 `audio_edit` 源）、**`workRef`**（不透明作品引用，每次查询可能变化）、**`audioDownload`** `{ kind: FILE|ZIP, formats: [MP3, WAV] }`。
+- **`download`**（仅带 `--workRef --format` 时）：`{ url, fileName }`。快速模式为整轨单文件；专业模式与编辑为含 mix / voice / sfx / music 四轨的 ZIP。并发请求同一作品可能返回限频错误（“请求过于频繁”）。
+
+## 音色工具（voice_create / voice_list / voice_update / voice_delete）
+
+- `voice_create`：同步返回个人音色 `{ source: USER, id, name, audioUrl, durationMs, favored }`。
+- `voice_list`：`{ userVoices[], ttsVoices[] }`；官方条目 `source=TTS_OFFICIAL`，含 `typeList`、`emotions`（仅目录元数据，不是生成参数）；`favored` 为收藏状态。
+- `voice_update` / `voice_delete`：`{ id, message }`。官方音色只读。
+- 生成工具引用：`inputs[] = { name, inputType: "VOICE_ID", voiceId }`（CLI `--voice`）。
 
 ## file_upload（两步式）
 
@@ -86,6 +95,14 @@
 - **`name`**：工具名；CLI 的 canonical 业务命令通常与后端 MCP 工具名 1:1。
 - **`description`**：服务端提供的工具说明；商业化链接等动态说明以这里为准，勿在本地写死。
 - **`inputSchema`**：该工具的 JSON Schema 输入声明，用于排障或确认服务端实际支持的参数。
+
+## skill_catalog（只读工作流目录）
+
+| 调用 | 成功响应字段 |
+| --- | --- |
+| `kling skill_catalog` | `body.workflows[]` 包含 `id`、`name`、`description`、`version` 和 `tools`。 |
+| `kling skill_catalog --id "$workflow_id"` | `body.workflow` 为所选工作流元数据，`body.path` 为入口路径，`body.content` 为正文，`body.files[]` 为包内路径字符串。 |
+| `kling skill_catalog --id "$workflow_id" --path "$file_path"` | `body.path` 和 `body.content` 对应所请求文件，核对 `body.workflow.id` 与 `body.workflow.version` 后使用。 |
 
 ## CLI 轮询结果（--poll / query_tasks --poll）
 
