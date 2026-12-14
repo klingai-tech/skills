@@ -8,7 +8,7 @@ Install the official Kling CLI Skill in a compatible coding agent:
 npx skills add klingai-tech/skills
 ```
 
-The Skill covers image, video, and audio generation (including Audio 1.0, voice library, professional audio edits, and MP3/WAV stem downloads as they roll out by account access). After login, run `kling skill_catalog` to browse creative workflows, and `kling tool_list` / `kling who_am_i` to inspect models and tools available to your account. [CLI examples](./api-examples.md)
+The Skill covers image, video, and audio generation (including Kling 4.5 Preview with 480p draft-to-1080p final upgrades, Audio 1.0, voice library, professional audio edits, and MP3/WAV stem downloads as they roll out by account access and membership). After login, run `kling skill_catalog` to browse creative workflows, and `kling tool_list` / `kling who_am_i` to inspect models and tools available to your account. [CLI examples](./api-examples.md)
 
 Choose the package for the region of your Kling account; the Global and China accounts, credits, and tasks are separate.
 

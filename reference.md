@@ -13,12 +13,12 @@
   - **`[].model`**：模型名（生成命令 `--model` 的合法取值）。
   - **`[].alias`**：对外别名（可能不出现）。
   - **`[].description`**：模型说明，**Agent 选型的主要依据**（适用场景、是否推荐等；可能不出现）。
-  - **`[].arguments[]`**：`{ name, required, default?, allowedValues?, description? }`。
+  - **`[].arguments[]`**：`{ name, required, default?, allowedValues?, maxPromptTokens?, maxWeightedLength?, description? }`。
   - **`[].inputs[]`**：`{ name, required, description?, allowedInputTypes? }`（参考资源声明）。
-  - **`[].combinedItemCap`**（可选）：`{ maxItems, inputPrefixes, arguments }`，声明跨类型素材的合计数量上限。`maxItems` 为非负整数；`inputPrefixes` 匹配计入总量的输入名称前缀；`arguments` 指定计入总量的 JSON 数组参数名（如 `elements`）。总量 = 匹配前缀的输入个数 + 指定数组参数的元素个数，不能用各类上限之和替代。
+  - **`[].mediaConstraints`** / **`[].combinedItemCap`**（可选）：声明跨类型素材合计数量上限（`maxItems`、`inputPrefixes`、`arguments`）以及媒体规格限制（如 `omni_ref_video` 输入视频短边 `inputs.video_*:shortEdgePx` `min: 700` 等）。总量 = 匹配前缀的输入个数 + 指定数组参数的元素个数，不能用各类上限之和替代。
 - **`authMode`**：鉴权模式（OAuth 登录态下为 `oauth`）。
 
-## 异步生成工具提交成功后（text_to_image / image_to_image / text_to_video / image_to_video / omni_ref_video / motion_control / text_to_audio / audio_edit）
+## 异步生成工具提交成功后（text_to_image / image_to_image / text_to_video / image_to_video / omni_ref_video / draft_to_final_video / motion_control / text_to_audio / audio_edit）
 
 主体库（`element_*`）为同步操作，响应见下方「主体库（Element 工具）」；创建主体返回持久主体 `id`，不使用 `generationId` 或 `query_tasks` 轮询。
 
@@ -43,6 +43,7 @@
   - **`urlWithoutWatermark`**：无水印原始资源 URL（用户要求时提供）。
   - **`previewUrl`** / **`previewUrlWithoutWatermark`**：服务端提供独立视频预览时返回的播放地址。
   - **`coverUrl`** / **`coverUrlWithoutWatermark`**：封面 URL。
+  - 可灵 4.5 Preview（`kling-video-v4_5_preview`）480p 样片作品另有：**`sampleInfo`** `{ isSample, ttlDays, expireTime, isExpired, expireTip }`（样片标记与有效期提示，交付时须提示用户）、**`canUpscaleFinal`**（可否调用 `draft_to_final_video` 升级为 1080p 正片）及 **`workRef`**（传给 `draft_to_final_video --source_work` 的最新作品引用）。
   - 音频作品另有：**`audio_mp3`** / **`audio_wav`**（整轨试听地址，按可用性返回）、**`durationMs`**、**`canEdit`**（可作 `audio_edit` 源）、**`workRef`**（不透明作品引用，每次查询可能变化）、**`audioDownload`** `{ kind: FILE|ZIP, formats: [MP3, WAV] }`。
 - **`download`**（仅带 `--workRef --format` 时）：`{ url, fileName }`。快速模式为整轨单文件；专业模式与编辑为含 mix / voice / sfx / music 四轨的 ZIP。并发请求同一作品可能返回限频错误（“请求过于频繁”）。
 
@@ -87,7 +88,7 @@
 - **`userId`**：用户 ID。
 - **`membershipType`**：会员身份（`NORMAL` / `VIP` / `SVIP` / `SSVIP` / `SSSVIP`）。
 - **`availableRemainCredits`**：可用灵感值（用户可见值，无需换算）。`0` 或过低时，按「余额不足与充值」引导用户充值。
-- **充值 / 会员链接**：不在响应 body 里，而在该工具的 **description（`tools/list` 元数据）** 中由服务端动态提供。生成因 `TASK.PointNotEnough` 被拒时，CLI 在 stderr 给出同区域官方充值入口或会员中心指引，stdout 保留原工具结果。
+- **充值 / 会员链接**：不在响应 body 里，优先从该工具的 **description（`tools/list` 元数据）** 或服务端报错文本中动态获取同区域官方链接；未返回动态链接时，可按账号区域提供官方会员计划页（中国区 `https://klingai.com/app/membership/membership-plan?r=26`，海外/Global `https://kling.ai/app/membership/membership-plan?r=26`）。生成因 `TASK.PointNotEnough` 被拒时，CLI 在 stderr 给出同区域官方充值入口或会员中心指引，stdout 保留原工具结果。
 
 ## tool_list（MCP tools/list）
 

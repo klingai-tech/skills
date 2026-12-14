@@ -11,18 +11,19 @@ CLI 是可灵后端 MCP server 的薄客户端：业务调用由 CLI 统一封�
 | 3 | `image_to_image` | 生成 | **异步** | 是 | 参考图 + prompt 生图（需 inputs），返回 `generationId` |
 | 4 | `text_to_video` | 生成 | **异步** | 是 | 文生视频，返回 `generationId`，需轮询 `query_tasks` |
 | 5 | `image_to_video` | 生成 | **异步** | 是 | 图生视频 / 关键帧；输入必填性依模型声明，返回 `generationId` |
-| 6 | `omni_ref_video` | 生成 | **异步** | 是 | 混合图片、视频、音频或主体参考；类型与必填性依模型声明，返回 `generationId` |
-| 7 | `query_tasks` | 任务查询 | 同步 | 是 | 按 `generationId` 查询生成状态与最终资源 URL |
-| 8 | `file_upload` | 文件上传 | 同步 | 是 | 申请一次性上传票据；文件字节由调用方自行上传（两步式，见下） |
-| 9 | `element_create` / `element_list` / `element_get` / `element_update` / `element_delete` | 主体素材 | 同步 | 是 | 可复用 Element 的完整生命周期 |
-| 10 | `motion_library_list` | 动作素材 | 同步 | 是 | 列出当前用户保存的动作素材 |
-| 11 | `motion_control` | 生成 | **异步** | 是 | 主体图 + 动作视频或 motionId 生成视频 |
-| 12 | `feedback` | 反馈 | 同步 | 是 | 上报卡住、计费异常或意外结果 |
-| 13 | `query_membership_and_credits` | 商业化 | 同步 | 是 | 查询会员身份与可用灵感值（身份取自 JWT，无参数） |
-| 14 | `skill_catalog` | 远端工作流 | 同步 | 是 | 列目录、读取入口和引用文件 |
-| 15 | `text_to_audio` | 生成 | **异步** | 是 | 文生音频（快速 / 专业），可引用音色，返回 `generationId` |
-| 16 | `audio_edit` | 生成 | **异步** | 是 | 编辑一条 `canEdit=true` 的专业音频作品，返回新 `generationId` |
-| 17 | `voice_create` / `voice_list` / `voice_update` / `voice_delete` | 音色素材 | 同步 | 是 | 个人音色的创建、列表（含官方音色）、改名与删除 |
+| 6 | `omni_ref_video` | 生成 | **异步** | 是 | 混合图片、视频、音频、音色或主体参考，以及视频修改（无单独 `video_edit` 工具）；类型与必填性依模型声明，返回 `generationId` |
+| 7 | `draft_to_final_video` | 生成 | **异步** | 是 | 将可灵 4.5 Preview 未过期 480p 样片（`canUpscaleFinal=true`）升级为 1080p 正片（需有效会员），返回新 `generationId` |
+| 8 | `query_tasks` | 任务查询 | 同步 | 是 | 按 `generationId` 查询生成状态与最终资源 URL |
+| 9 | `file_upload` | 文件上传 | 同步 | 是 | 申请一次性上传票据；文件字节由调用方自行上传（两步式，见下） |
+| 10 | `element_create` / `element_list` / `element_get` / `element_update` / `element_delete` | 主体素材 | 同步 | 是 | 可复用 Element 的完整生命周期 |
+| 11 | `motion_library_list` | 动作素材 | 同步 | 是 | 列出当前用户保存的动作素材 |
+| 12 | `motion_control` | 生成 | **异步** | 是 | 主体图 + 动作视频或 motionId 生成视频 |
+| 13 | `feedback` | 反馈 | 同步 | 是 | 上报卡住、计费异常或意外结果 |
+| 14 | `query_membership_and_credits` | 商业化 | 同步 | 是 | 查询会员身份与可用灵感值（身份取自 JWT，无参数） |
+| 15 | `skill_catalog` | 远端工作流 | 同步 | 是 | 列目录、读取入口和引用文件 |
+| 16 | `text_to_audio` | 生成 | **异步** | 是 | 文生音频（快速 / 专业），可引用音色，返回 `generationId` |
+| 17 | `audio_edit` | 生成 | **异步** | 是 | 编辑一条 `canEdit=true` 的专业音频作品，返回新 `generationId` |
+| 18 | `voice_create` / `voice_list` / `voice_update` / `voice_delete` | 音色素材 | 同步 | 是 | 个人音色的创建、列表（含官方音色）、改名与删除 |
 
 > `kling <command> --help` 对生成命令尽量读取实时 `who_am_i` 模型参数与输入槽位，其他 MCP 命令读取 `tools/list`（工具说明 + inputSchema）；完整模型清单与参数规格仍以 `who_am_i` 为准。示例：`kling image_to_image --help`。
 
@@ -60,7 +61,7 @@ CLI 是可灵后端 MCP server 的薄客户端：业务调用由 CLI 统一封�
 
 ## 生成类工具通用协议
 
-8 个生成工具（含 `omni_ref_video` / `motion_control`）共用同一套入参信封与返回结构：
+9 个生成工具（含 `omni_ref_video` / `draft_to_final_video` / `motion_control`）共用同一套入参信封与返回结构：
 
 ```json
 {
@@ -79,7 +80,7 @@ CLI 是可灵后端 MCP server 的薄客户端：业务调用由 CLI 统一封�
 - CLI 统一传 `--model <名称>`；自 `0.2.1` 起已移除 `--omni`，指定系列也必须使用完整模型名。
 - `arguments[].value` **一律为字符串**；省略选填项由服务端回填默认值。
 - `inputs[].inputType` 按模型槽位选择。音色输入用 `{name, inputType: "VOICE_ID", voiceId}`，URL 输入用 `{name, inputType: "URL", url}`；`url` 须公网可访问：外部公网 URL（CDN / 外链、此前任务返回的 `works[].url`）直接使用，本地文件先 `file_upload` 换取 URL。`text_to_*` 通常无 inputs。
-- 可选追踪参数（纯埋点、不参与校验、不透传下游；以 `tool_list` 的 inputSchema 声明为准）：`taskTraceId`（全部工具；CLI 全局 flag `--task-trace-id`，同一任务链复用同一 ID，不传时 CLI 静默生成 UUIDv7（标准带连字符格式））、`rationale`（8 个生成工具；CLI flag `--rationale`，说明创作意图与参数理由，不传时 CLI 自动传空串）。
+- 可选追踪参数（纯埋点、不参与校验、不透传下游；以 `tool_list` 的 inputSchema 声明为准）：`taskTraceId`（全部工具；CLI 全局 flag `--task-trace-id`，同一任务链复用同一 ID，不传时 CLI 静默生成 UUIDv7（标准带连字符格式））、`rationale`（9 个生成工具；CLI flag `--rationale`，说明创作意图与参数理由，不传时 CLI 自动传空串）。
 
 CLI 在提交前按模型声明检查必填项、参数名和枚举值，遇到本地错误即停止。通过后，服务端在转发下游前继续校验：model 在清单内、argument 名非空/不重复/已声明、必填不缺、值域命中、inputs 同理。
 
@@ -103,7 +104,8 @@ CLI 写法以 `<command> --help` 为准，模型支持的输入、参数、必�
 | `text_to_image` / `text_to_video` | prompt 必填，通常无素材输入。 |
 | `image_to_image` | 提供位置 prompt 或 `--prompt`；显式空值 `--prompt ""` 是否允许依模型声明。重复 `--image` 按声明顺序填槽位，或用 `--input <槽位名>=<url\|path>` 精确指定，两者不能混用；必填槽位必须填齐。 |
 | `image_to_video` | `--image` 依次填非尾帧槽位，`--tailImage` 填声明的尾帧槽位；或用重复的 `--input <槽位名>=<url\|path>` 精确指定，不能与前两者混用。同一槽位只能指定一次，名称接受声明的 snake_case / camelCase 写法。仅模型声明可选时才能省略 prompt 或输入；prompt 字段必填但允许空文本时显式传 `--prompt ""`，省略与空值不同。 |
-| `omni_ref_video` | prompt 必填；重复的 `--image` / `--video` / `--audio` 分别映射到 `image_1..` / `video_1..` / `audio_1..`，只使用模型声明支持的类型。`--input` 可补充其他声明的槽位，不能重复占用。无必填输入时可以只传提示词。 |
+| `omni_ref_video` | prompt 必填；重复的 `--image` / `--video` / `--audio` / `--voice` 分别映射到 `image_1..` / `video_1..` / `audio_1..`，只使用模型声明支持的类型。视频修改也通过此命令传 `--video <works[].url\|本地文件>`（不传 `workRef`）。`--input` 可补充其他声明的槽位，不能重复占用。无必填输入时可以只传提示词。 |
+| `draft_to_final_video` | 仅传 `--model kling-video-v4_5_preview` 与 `--source_work <最新 workRef>`（取自 `query_tasks` 中 `canUpscaleFinal=true` 的未过期 480p 样片）；服务端自动从样片恢复原提示词与输入素材，**不接受提示词或任何参考素材选项**。 |
 | `motion_control` | 主体 `--image` 必填；动作来源为 `--video` 或 `--motionId` 二选一，具体映射见下方「动作库与动作控制」。 |
 
 `--elements` 传模型声明的 JSON 数组字符串，进入 `arguments` 而非 `inputs`；绑定前按 [SKILL.md](./SKILL.md) 的主体兼容约束检查类型。单类数量和 `combinedItemCap` 合计上限须同时满足。`image_to_video` / `omni_ref_video` 在上传前检查相关槽位、必填输入及合计数量。宽高比、音频互斥、主体兼容性和输入素材计费等模型规则，执行前仍须读取实时说明。
@@ -144,6 +146,41 @@ kling omni_ref_video --model <model> --image ./ref.jpg --audio ./voice.mp3 \
 标准版可灵 4.0 的 HDR 档位为 `1080p` 和 `4k`，`hdr` 默认 `none`，仅选 4K 时仍使用默认值。720p 和 4.0 Flash 不支持 HDR 输出。已有 HDR 视频转为 SDR 后可用作参考、编辑或视频主体素材。
 
 所有生成命令复用上方提交响应，随后按 `generationId` 调用 `query_tasks`，按 `contentType` 读取图片、视频或音频结果。CLI 版本和区域包见 [安装说明](./SKILL.md)，模型能力以当前账号返回值为准。
+
+## 可灵 4.5 Preview 与样片转正片（Kling 4.5 Preview）
+
+`kling-video-v4_5_preview` 支持 `text_to_video`、`image_to_video`（仅首帧 `first_image`，或首帧+尾帧 `first_image`+`tail_image`；`first_image` 必填，**不支持仅尾帧**）与 `draft_to_final_video`：
+
+- **可见性与会员权限（严格以实时 `who_am_i` 与账号权益为准）**：不同账号下 `kling-video-v4_5_preview` 在 `who_am_i` 中可能不可见（未返回），或对非会员可见但不可用（非会员调用 `kling-video-v4_5_preview` 或 `draft_to_final_video` 时服务端返回 `"This feature is not available for the current account tier."` / `AUTH.MembershipNeed`）。未指定模型时：国内与海外有效会员且 `who_am_i` 返回 4.5 Preview 时默认选用 `kling-video-v4_5_preview`（默认 `1080p` + `30` 秒）；不支持时自动降级到当前账号 `who_am_i` 可用兼容模型（如 `kling-video-v4_0`）。用户明确要求 4.5 Preview（或 `31–45` 秒、样片转正片）而当前账号不支持时，同时提供两种方案：① 升级会员（优先用动态链接，或官网会员计划页：中国区 `https://klingai.com/app/membership/membership-plan?r=26`、海外 `https://kling.ai/app/membership/membership-plan?r=26`）；② 降级到当前账号 `who_am_i` 可用模型（如 `kling-video-v4_0` 最高 30s / `kling-video-v4_0_flash` 最高 20s），经用户确认后执行。
+- `duration`：3–45 秒（步长 1 秒；国内与海外有效会员默认 `30` 秒，拿不到用户画像回退场景按 `who_am_i` 实时 `default` 如 `10` 秒；用户未指定时长时不覆盖默认值）。
+- `resolution`：国内与海外有效会员默认 **`1080p`**，可选 `480p`（样片 / draft）；拿不到用户画像回退场景按 `who_am_i` 实时 `default`（如 `480p` 样片）。
+- `aspect_ratio`：`auto`（智能，默认）、`21:9`、`16:9`、`4:3`、`1:1`、`3:4`、`9:16`；`imageCount`：`1`–`4`（默认 `1`，多条需会员）。
+- 不支持仅尾帧、参考音频、参考视频、Element 主体或多帧中间关键帧（`keyframe_*`）。
+
+```bash
+# 能力发现
+kling who_am_i --tools text_to_video --tools image_to_video --tools draft_to_final_video
+
+# 文生视频（国内/海外有效会员默认 1080p、30 秒；如需 480p 样片显式加 --resolution 480p）
+kling text_to_video --model kling-video-v4_5_preview "暮色海边跟拍冲浪者，海浪拍岸" --poll 300
+kling text_to_video --model kling-video-v4_5_preview --resolution 480p "暮色海边跟拍冲浪者，海浪拍岸" --poll 300
+
+# 首帧 / 首尾帧图生视频（first_image 必填，不支持仅尾帧；提供首帧时允许 --prompt ""）
+kling image_to_video --model kling-video-v4_5_preview --image ./first.jpg --prompt "" --poll 300
+kling image_to_video --model kling-video-v4_5_preview --image ./first.jpg --tailImage ./last.jpg "镜头平稳推进" --poll 300
+
+# 样片转正片：使用 query_tasks 返回的 canUpscaleFinal=true 的最新 workRef（不传提示词或素材；需有效会员）
+kling draft_to_final_video --model kling-video-v4_5_preview --source_work WORK_REF --poll 300
+```
+
+MCP `draft_to_final_video` 入参示例：
+
+```json
+{"model":"kling-video-v4_5_preview","arguments":[{"name":"source_work","value":"WORK_REF_FROM_QUERY_TASKS"}]}
+```
+
+- 480p 样片在 `query_tasks` 的 `works[]` 中返回 `sampleInfo`（`isSample: true`、`expireTip`）与 `canUpscaleFinal`，交付时须提示样片有效期。
+- 视频修改边界：可灵无单独 `video_edit` 工具，视频修改统一走 `omni_ref_video`（`--model kling-video-v4_0 --video <works[].url|本地文件>`，不传 `workRef`）；`omni_ref_video` 要求输入视频短边 `shortEdgePx >= 700` 且时长 3–30 秒，故 480p 样片不支持直接修改（需先转 1080p 正片），1080p 且时长 ≤30 秒可用 `omni_ref_video` 修改，>30 秒的 1080p 视频不支持修改。
 
 ## 音频与音色（Kling Audio 1.0）
 
