@@ -1,6 +1,6 @@
 ---
 name: kling-cli
-version: 0.4.1
+version: 0.5.1
 description: >-
   可灵 AI（Kling）官方 CLI 的使用技能：从远端目录查找并加载创作工作流、生成图片、视频和音频、4.5 Preview 生成与样片转正片、使用可复用 Element 主体和动作控制。CLI 通过 MCP 服务与可灵交互：
   调用 text_to_image / image_to_image / text_to_video / image_to_video / omni_ref_video / draft_to_final_video / motion_control / text_to_audio / audio_edit（模型与参数规格由 who_am_i 动态声明），
@@ -122,10 +122,10 @@ You can also combine agent and skill capabilities to build more complex creative
 
 ```bash
 command -v kling   # 有输出路径 → 检查版本；未找到 → 进入第 1 步按区域安装
-kling --version    # 本 skill 的完整能力（含 4.5 Preview / 样片转正片、音频与音色）要求 CLI >= 0.4.1
+kling --version    # 本 skill 的完整能力（含 4.5 Preview / 样片转正片、音频与音色）要求 CLI >= 0.5.0
 ```
 
-已安装版本低于 `0.4.1` 时，按已有账号区域升级对应 npm 包后再使用新功能；用户已明确要求升级时直接执行，无需重复确认。CLI 与 skill 分别分发，仅更新 skill 不会升级 CLI。
+已安装版本低于 `0.5.0` 时，按已有账号区域升级对应 npm 包后再使用新功能；用户已明确要求升级时直接执行，无需重复确认。CLI 与 skill 分别分发，仅更新 skill 不会升级 CLI。
 
 自 `0.2.1` 起已移除 `--omni` 简写，所有生成命令统一显式传 `--model <名称>`。混合参考视频使用新命令 `omni_ref_video`，不要把旧 flag 当作该命令的替代。
 
@@ -232,6 +232,17 @@ kling <command> [args]
 运行 `kling`（不带参数）或无效子命令时会打印完整 Usage 帮助。
 
 ---
+
+### 推荐提示词与 4.5 Preview 会员双方案约定
+
+当用户索取推荐提示词、上手示例，或直接发送推荐提示词体验时，优先覆盖以下代表性场景（按用户语言输出）：
+1. **连续组图**：`使用可灵图片 4.0 一次生成 3 张连续组图。让同一只身穿复古宇航服的小熊猫依次从空间站出舱、掠过舷窗、转身望向蓝色地球`
+2. **可灵 4.5 Preview 30 秒电影感长视频（仅有效会员可用）**：`使用可灵 4.5 Preview 生成一段 30 秒、1080p 电影感视频：机甲战士从高空重砸地面，冲击波瞬间震开碎石与尘雾，镜头快速推近，充满力量感`（英文：`Use Kling 4.5 Preview to generate a 30-second, 1080p cinematic video: a mech warrior slams down from height onto the ground, sending out a shockwave that instantly blasts apart rubble and dust as the camera rapidly pushes in.`）
+3. **首帧商品动画**：`使用可灵 4.0 Flash，把我提供的运动鞋商品图作为首帧，生成一段 20 秒、720p 的视频，镜头缓慢绕过鞋身，最后停在鞋面细节上`
+4. **动作库与动作控制**：`使用可灵 AI 查看动作库，预览已保存的动作；选定后，用可用的动作控制模型将该动作应用到我提供的主体图片生成视频`
+5. **创建可复用主体**：`使用可灵 AI 将我提供的角色正面图和侧面图保存为第一个可复用主体，命名为“小白”，方便后续创作时保持角色一致`
+
+> **可灵 4.5 Preview 仅会员可用与双方案兜底**：用户在推荐提示词或对话中指定可灵 4.5 Preview（或 `31`–`45` 秒时长、`draft_to_final_video` 样片转正片）时，必须先结合 `kling who_am_i` 与 `kling account` 校验当前账号——若实时 `who_am_i` 未暴露 `kling-video-v4_5_preview` 或当前账号非有效会员，**严禁静默替换模型或直接提交失败请求**，必须按策略明确告知仅有效会员可用并提供两种方案供用户选择：① 前往当前 CLI 所属区域的官方会员页开通/升级会员（国内版 `@klingai/cli-cn`：`https://klingai.com/app/membership/membership-plan?r=26`；海外版 `@klingai/cli-global`：`https://kling.ai/app/membership/membership-plan?r=26`）；② 确认降级改用当前账号实时 `who_am_i` 中支持的可灵 4.0（`kling-video-v4_0`）或可灵 4.0 Flash（`kling-video-v4_0_flash`），并按所选模型支持的时长/分辨率调整后经用户确认再提交。
 
 ## 推荐用法（最佳实践，Agent 须遵循）
 

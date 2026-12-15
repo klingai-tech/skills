@@ -17,6 +17,16 @@ Choose the package for the region of your Kling account; the Global and China ac
 | Global (`kling.ai`) | [Kling AI Global Plugin](https://github.com/klingai-tech/claude-plugin) · [npm package](https://www.npmjs.com/package/@klingai/plugin-global) | `copilot plugin install kling-ai@klingai` | [Install in VS Code](https://vscode.dev/redirect?url=vscode%3A%2F%2Fchat-plugin%2Finstall%3Fsource%3Dklingai-tech%252Fclaude-plugin%26plugin%3Dkling-ai) | `npm i -g @klingai/cli-global@latest --registry=https://registry.npmjs.org` | `https://kling.ai/mcp/plugin` |
 | China (`klingai.com`) | [Kling AI China Plugin](https://github.com/klingai-tech/claude-plugin-cn) · [npm package](https://www.npmjs.com/package/@klingai/plugin-cn) | `copilot plugin install kling-ai-cn@klingai-cn` | [Install in VS Code](https://vscode.dev/redirect?url=vscode%3A%2F%2Fchat-plugin%2Finstall%3Fsource%3Dklingai-tech%252Fclaude-plugin-cn%26plugin%3Dkling-ai-cn) | `npm i -g @klingai/cli-cn@latest --registry=https://registry.npmjs.org` | `https://klingai.com/mcp/plugin` |
 
+## Recommended prompts
+
+- **Image series (Kling Image 4.0):** `Use Kling Image 4.0 to generate a series of three images in one request. Show the same red panda in a vintage spacesuit exiting a space station, drifting past a viewport, and turning to look at the blue Earth.`
+- **30s 1080p cinematic video (Kling 4.5 Preview, active members only):** `Use Kling 4.5 Preview to generate a 30-second, 1080p cinematic video: a mech warrior slams down from height onto the ground, sending out a shockwave that blasts apart rubble and dust as the camera rapidly pushes in.`
+- **First-frame product video (Kling 4.0 Flash):** `Use Kling 4.0 Flash to turn my sneaker product photo into a 20-second, 720p video. Start from the photo, slowly orbit the shoe, and end on a close-up of the upper.`
+- **Draft-to-final upgrade (Kling 4.5 Preview, active members only):** `Upgrade my completed Kling 4.5 Preview 480p draft video (<workRef>) to a 1080p final video with draft_to_final_video after confirming eligibility.`
+- **Multi-track audio (Kling Audio 1.0):** `Browse my Kling voice library, then prepare a Kling Audio 1.0 pro-mode radio intro with gentle piano music.`
+
+> **Kling 4.5 Preview member-only policy:** `kling-video-v4_5_preview` and `draft_to_final_video` require an active Kling membership and live `who_am_i` availability. When an account is not an active member or `who_am_i` does not expose Kling 4.5 Preview, the Skill does not silently swap models—it offers two options: (1) subscribe or upgrade membership on the regional official page (Global: `https://kling.ai/app/membership/membership-plan?r=26`, China: `https://klingai.com/app/membership/membership-plan?r=26`), or (2) confirm a downgrade to an available live model in `who_am_i` such as Kling 4.0 (`kling-video-v4_0`) or Kling 4.0 Flash (`kling-video-v4_0_flash`).
+
 ## Install the npm plugin package
 
 These packages install the full plugin and its local CLI. npm requires explicit approval for their install scripts:
