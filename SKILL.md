@@ -1,6 +1,6 @@
 ---
 name: kling-cli
-version: 0.5.1
+version: 0.5.2
 description: >-
   可灵 AI（Kling）官方 CLI 的使用技能：从远端目录查找并加载创作工作流、生成图片、视频和音频、4.5 Preview 生成与样片转正片、使用可复用 Element 主体和动作控制。CLI 通过 MCP 服务与可灵交互：
   调用 text_to_image / image_to_image / text_to_video / image_to_video / omni_ref_video / draft_to_final_video / motion_control / text_to_audio / audio_edit（模型与参数规格由 who_am_i 动态声明），
@@ -233,16 +233,16 @@ kling <command> [args]
 
 ---
 
-### 推荐提示词与 4.5 Preview 会员双方案约定
+### 推荐提示词与 4.5 Preview 实时能力约定
 
-当用户索取推荐提示词、上手示例，或直接发送推荐提示词体验时，优先覆盖以下代表性场景（按用户语言输出）：
-1. **连续组图**：`使用可灵图片 4.0 一次生成 3 张连续组图。让同一只身穿复古宇航服的小熊猫依次从空间站出舱、掠过舷窗、转身望向蓝色地球`
-2. **可灵 4.5 Preview 30 秒电影感长视频（仅有效会员可用）**：`使用可灵 4.5 Preview 生成一段 30 秒、1080p 电影感视频：机甲战士从高空重砸地面，冲击波瞬间震开碎石与尘雾，镜头快速推近，充满力量感`（英文：`Use Kling 4.5 Preview to generate a 30-second, 1080p cinematic video: a mech warrior slams down from height onto the ground, sending out a shockwave that instantly blasts apart rubble and dust as the camera rapidly pushes in.`）
-3. **首帧商品动画**：`使用可灵 4.0 Flash，把我提供的运动鞋商品图作为首帧，生成一段 20 秒、720p 的视频，镜头缓慢绕过鞋身，最后停在鞋面细节上`
-4. **动作库与动作控制**：`使用可灵 AI 查看动作库，预览已保存的动作；选定后，用可用的动作控制模型将该动作应用到我提供的主体图片生成视频`
-5. **创建可复用主体**：`使用可灵 AI 将我提供的角色正面图和侧面图保存为第一个可复用主体，命名为“小白”，方便后续创作时保持角色一致`
+当用户索取推荐提示词、上手示例，或直接发送推荐提示词体验时，优先覆盖以下 5 个代表性场景（4.5 Preview 在前、参考视频与主体库紧跟、生图放最后，按用户语言输出）：
+1. **4.5 Preview 文生视频（科普）**：`使用可灵 4.5 Preview 生成一条写实电影风的古埃及金字塔知识科普视频，同步生成旁白、背景乐和音效。`（英文：`Use Kling 4.5 Preview to create a cinematic explainer on the ancient Egyptian pyramids with narration, music, and SFX.`）
+2. **4.5 Preview 图生视频（电商 UGC）**：`使用可灵 4.5 Preview 把我的穿搭图片生成一条自然逼真的电商 UGC 视频，女主在时尚现代的家里展示服装。`（英文：`Use Kling 4.5 Preview to turn my uploaded outfit photo into a natural, realistic UGC video in a modern home.`）
+3. **4.0 全能参考（参考视频复刻）**：`使用可灵 4.0 全能参考，参考我提供的视频复刻爆火的中式天宫美学大片，并保留原视频的 BGM。`（英文：`Use Kling 4.0 Omni-Ref with my reference video to recreate the viral Chinese Celestial Palace aesthetic and keep its BGM.`）
+4. **4.0 全能参考（主体库 Elements）**：`使用可灵 4.0 全能参考，调用我主体库里的两个角色制作一条日系双女主剧情 MV 视频，保持角色形象一致。`（英文：`Use Kling 4.0 Omni-Ref with Girl A and Girl B from my Kling Elements to create a cohesive Japanese story music video.`）
+5. **可灵图片 4.0（连续概念组图，放最后）**：`使用可灵图片 4.0 生成 3 张爆火中式天宫美学概念组图：云海宫阙、仙雾长阶与金殿日出。`（英文：`Use Kling Image 4.0 to create 3 cinematic concept stills for a claymation explainer on Odysseus's journey.`）
 
-> **可灵 4.5 Preview 仅会员可用与双方案兜底**：用户在推荐提示词或对话中指定可灵 4.5 Preview（或 `31`–`45` 秒时长、`draft_to_final_video` 样片转正片）时，必须先结合 `kling who_am_i` 与 `kling account` 校验当前账号——若实时 `who_am_i` 未暴露 `kling-video-v4_5_preview` 或当前账号非有效会员，**严禁静默替换模型或直接提交失败请求**，必须按策略明确告知仅有效会员可用并提供两种方案供用户选择：① 前往当前 CLI 所属区域的官方会员页开通/升级会员（国内版 `@klingai/cli-cn`：`https://klingai.com/app/membership/membership-plan?r=26`；海外版 `@klingai/cli-global`：`https://kling.ai/app/membership/membership-plan?r=26`）；② 确认降级改用当前账号实时 `who_am_i` 中支持的可灵 4.0（`kling-video-v4_0`）或可灵 4.0 Flash（`kling-video-v4_0_flash`），并按所选模型支持的时长/分辨率调整后经用户确认再提交。
+> **可灵 4.5 Preview 实时 `who_am_i` 权威与响应式双方案兜底**：会员与非会员只要实时 `kling who_am_i` 返回了 `kling-video-v4_5_preview` 均可直接使用（沿用服务端默认：会员 `1080p`/`30s`，非会员 `480p`/`10s`），严禁按非会员身份提前本地拦截或强制降级。仅当用户明确请求的模型或高阶规格未出现在 `who_am_i` 中或服务端返回 `AUTH.MembershipNeed`（如非会员请求 `1080p`、`30s`/`31`–`45` 秒或 `draft_to_final_video`）时，**严禁静默替换模型**，提供两种方案供用户选择：① 前往当前 CLI 所属区域的官方会员页开通/升级会员（国内版 `@klingai/cli-cn`：`https://klingai.com/app/membership/membership-plan?r=26`；海外版 `@klingai/cli-global`：`https://kling.ai/app/membership/membership-plan?r=26`）；② 沿用当前账号实时支持的 `kling-video-v4_5_preview` 规格（如 `480p`/`10s`）或改用可灵 4.0（`kling-video-v4_0`）/ 可灵 4.0 Flash（`kling-video-v4_0_flash`），经用户确认再提交。
 
 ## 推荐用法（最佳实践，Agent 须遵循）
 
@@ -272,14 +272,14 @@ kling <command> [args]
 - **单命令帮助会优先读取实时声明**：对 `who_am_i` / 生成 / 查询 / 上传 / 账户等 MCP-backed 命令，`kling <command> --help` 对生成命令尽量读取实时 `who_am_i` 模型参数与输入槽位，其他 MCP 命令读取 `tools/list`（工具说明 + inputSchema）；离线或未登录时回退本地静态用法。完整模型清单与参数规格仍以 `who_am_i` 为准。
 - 9 个生成命令均须显式传 `--model <名称>`。用户指定模型时，按创作意图选择命令，在该命令的 `who_am_i` 清单中用名称或别名（`alias`）定位模型，传返回的 `model` 值。若当前账号的 `who_am_i` 未列出该模型、会员权益不支持，或该模型不支持所需输入/参数，向用户说明并按下方选型与降级/升级方案确认后再提交；不要自行静默换模型。
 - **图片默认首选 Kling Image 4.0**：用户未指定模型时，在 `text_to_image` 或 `image_to_image` 的实时清单中优先选满足本次需求的 Kling Image 4.0，显式传入该条目的 `model` 值。该模型不可用或不满足所需参数、素材时，从对应命令的清单选择支持本次需求的模型。
-- **视频默认模型与规格（严格以实时 `who_am_i` 与账号会员权益为准，在方案中写明）**：
-  - **不同账号下 4.5 Preview 可见性不同，一律以 `who_am_i` 为准**：部分用户/环境的 `who_am_i` 可能**不返回** `kling-video-v4_5_preview`（不可见），另一些非会员账号在 `who_am_i` 中**可见但不可用**（仅有效可灵会员可调用，非会员调用 `kling-video-v4_5_preview` 或 `draft_to_final_video` 时服务端在扣费前拒绝并返回 `"This feature is not available for the current account tier."` / `AUTH.MembershipNeed`）。严禁假定所有用户的 `who_am_i` 都有 4.5 Preview，也不得传 `who_am_i` 未返回的模型 ID。
-  - **有效会员默认 `kling-video-v4_5_preview`（`1080p` + `30s`）**：用户**未指定视频模型**时，若 `kling account` 确认为国内或海外有效可灵会员，且对应入口（纯文生视频 `text_to_video`、单首帧或首尾帧图生视频 `image_to_video`，其中 `first_image` 必填、**不支持仅尾帧**）的实时 `who_am_i` 返回了 `kling-video-v4_5_preview`，优先按入口 `defaultModel` 默认选用 **`kling-video-v4_5_preview`**，**国内与海外会员默认清晰度 `1080p`、默认时长 `30` 秒（范围 3–45 秒，步长 1 秒）**。用户未明确指定分辨率或时长时保留模型实时默认 `1080p` 与 `30` 秒（禁止降为 `480p` 或套用 5/10 秒通用建议值覆盖；用户明确要草稿/样片/省灵感值时可传 `--resolution 480p`；拿不到用户画像等回退场景沿用 `who_am_i` 实时 `default` 如 `480p` 样片、`10` 秒）。多图、参考视频、参考音频/音色、Element 主体、多帧中间关键帧（`keyframe_*`）及视频修改走 `kling-video-v4_0`（或优先速度/省额度时走 `kling-video-v4_0_flash`）。
-  - **不支持 4.5 Preview 时的默认回退与两种方案（升级会员 / 降级模型）**：
-    - 用户**未指定视频模型**而当前账号不支持 `kling-video-v4_5_preview`（`who_am_i` 未返回该模型或 `account` 为非会员）时：自动降级选用当前账号 `who_am_i` 中已开放的兼容模型（优先如可灵 4.0 `kling-video-v4_0`，或 `kling-video-v4_0_flash`），并在准备方案中写明实际选用的模型与规格；
-    - 用户**明确要求使用 4.5 / 4.5 Preview**（或需要 `31–45` 秒单条视频、或调用 `draft_to_final_video` 将 480p 样片转 1080p 正片）而当前账号不支持时：**不要静默切换模型重投，也不要只报错卡死**，向用户说明当前账号暂不支持 4.5 Preview（需有效可灵会员，以实时 `who_am_i` 与账号权益为准），并同时提供以下**两种可选方案**请用户决定：
-      1. **方案 1（升级/开通可灵会员）**：前往可灵官网查看会员计划并升级（优先展示 `tool_list` / `account` 动态返回的同区域官方链接，或提供对应区域官方会员计划页：**中国区 `https://klingai.com/app/membership/membership-plan?r=26`**，**海外/Global `https://kling.ai/app/membership/membership-plan?r=26`**），升级完成后回到当前会话即可继续使用 4.5 Preview 或转 1080p 正片；
-      2. **方案 2（降级到当前账号可用模型）**：改用当前账号实时 `who_am_i` 中已开放的兼容模型继续生成（如降级为 **可灵 4.0 `kling-video-v4_0`** 最高 `30` 秒 / `1080p`，或 **可灵 4.0 Flash `kling-video-v4_0_flash`** 最高 `20` 秒 / `720p`；若原需求含 `31–45` 秒或样片转正片，一并说明降级后的时长上限并重新生成），用户确认降级后再按新模型提交。
+- **视频默认模型与规格（严格以实时 `who_am_i` 为准，在方案中写明）**：
+  - **可见性、可用性与默认规格一律以实时 `who_am_i` 为准**：会员与非会员只要实时 `who_am_i` 返回了 `kling-video-v4_5_preview` 均可直接使用（不得按非会员身份提前本地拦截或强制降级），也不得传 `who_am_i` 未返回的模型 ID。
+  - **会员与非会员默认 `kling-video-v4_5_preview`（沿用服务端默认：会员 `1080p` + `30s`，非会员 `480p` + `10s`）**：用户**未指定视频模型**时，只要对应入口（纯文生视频 `text_to_video`、单首帧或首尾帧图生视频 `image_to_video`，其中 `first_image` 必填、**不支持仅尾帧**）的实时 `who_am_i` 返回了 `kling-video-v4_5_preview`，优先选用 **`kling-video-v4_5_preview`** 并**保留模型实时 `who_am_i` 声明的默认分辨率与默认时长**（会员默认 `1080p`/`30s`，非会员默认 `480p`/`10s`；不向非会员强行覆盖 `1080p`/`30s`，禁止将会员默认 `1080p` 降为 `480p` 或用 5/10 秒规则覆盖会员默认 `30s`）。多图、参考视频、参考音频/音色、Element 主体、多帧中间关键帧（`keyframe_*`）及视频修改走 `kling-video-v4_0`（或优先速度/省额度时走 `kling-video-v4_0_flash`）。
+  - **`who_am_i` 未返回或服务端返回 `AUTH.MembershipNeed` 时的回退与两种方案**：
+    - 用户**未指定视频模型**且实时 `who_am_i` 未返回 `kling-video-v4_5_preview` 时：自动选用当前账号 `who_am_i` 中已开放的兼容模型（优先如可灵 4.0 `kling-video-v4_0`，或 `kling-video-v4_0_flash`），并在准备方案中写明实际选用的模型与规格；
+    - 用户**明确请求的模型或高阶规格未出现在 `who_am_i` 或被服务端拒绝**（返回 `"This feature is not available for the current account tier."` / `AUTH.MembershipNeed`，例如非会员请求 `1080p`、`30s`/`31–45` 秒或 `draft_to_final_video`）：**不要静默切换模型重投，也不要只报错卡死**，说明当前账号等级限制并同时提供**两种可选方案**：
+      1. **方案 1（升级/开通可灵会员）**：前往可灵官网查看会员计划并升级（优先展示 `tool_list` / `account` 动态返回的同区域官方链接，或提供对应区域官方会员计划页：**中国区 `https://klingai.com/app/membership/membership-plan?r=26`**，**海外/Global `https://kling.ai/app/membership/membership-plan?r=26`**），升级完成后回到当前会话即可继续；
+      2. **方案 2（沿用当前账号实时支持的规格或改用其他可用模型）**：使用当前账号在 `who_am_i` 支持的 `kling-video-v4_5_preview` 规格（如 `480p`/`10s`），或改用 **可灵 4.0 `kling-video-v4_0`**（最高 `30` 秒 / `1080p`）或 **可灵 4.0 Flash `kling-video-v4_0_flash`**（最高 `20` 秒 / `720p`），待用户确认后再提交。
 - CLI 的便捷 flag（`--imgResolution`、`--aspectRatio`、`--imageCount`、`--duration` 等）会映射为协议参数名透传；**未提供的参数由服务端回填默认值**。`motion_control` 若缺少服务端声明且没有默认值的必填参数，真实 TTY 会在上传前按值域引导选择/输入；非交互环境会一次列全缺失项并退出，不上传、不提交。
 - **输入按声明映射**：先用命令帮助确认 CLI 写法，再按 `who_am_i` 的 `inputs` 与 `arguments` 核对资源类型、槽位名和必填性；不要假设所有图生入口都必须有首帧，或所有生成命令都允许省略 prompt。使用具名输入时不得重复占用槽位，是否能与便捷 flag 混用以该命令帮助为准。各命令的映射和示例见 [api-examples.md](./api-examples.md)。
 - 九个生成命令中，`--poll` 可以省略选项值。其他生成选项需要显式传值，素材选项需与命令匹配。CLI 在上传前检查选项和必填素材。
@@ -475,7 +475,7 @@ kling motion_control --model <model> --image ./subject.png --video ./motion.mp4 
 ### 登录 / 凭据错误
 
 - 无登录态 → 先 `login`；鉴权错误 → 重新 `login`；不得使用对话中出现过的凭据值。
-- **会员等级限制 / 当前账号不支持 4.5 Preview（如实时 `who_am_i` 未返回 `kling-video-v4_5_preview`，或非会员调用 `kling-video-v4_5_preview` / `draft_to_final_video` 返回 `"This feature is not available for the current account tier."` / `AUTH.MembershipNeed`）→ 不要重新登录、不要换区、不要自动重试、也不要调用 `feedback`**；向用户说明当前账号暂不支持可灵 4.5 Preview / 样片转 1080p 正片（需有效可灵会员，以实时 `who_am_i` 与账号权益为准），并同时提供**两种可选方案**：① **升级/开通可灵会员**（优先展示 `tool_list` / `account` 动态返回的同区域链接，或提供对应区域官方会员计划页：中国区 `https://klingai.com/app/membership/membership-plan?r=26`，海外/Global `https://kling.ai/app/membership/membership-plan?r=26`）；② **降级到当前账号 `who_am_i` 中的可用兼容模型**（如可灵 4.0 `kling-video-v4_0` 最高 30 秒，或 `kling-video-v4_0_flash` 最高 20 秒），由用户确认选择后再继续。
+- **服务端会员等级拦截 / 请求模型未在 `who_am_i` 中返回（如服务端返回 `"This feature is not available for the current account tier."` / `AUTH.MembershipNeed`）→ 不要重新登录、不要换区、不要自动重试、也不要调用 `feedback`**；向用户说明当前账号等级限制（以实时 `who_am_i` 与服务端响应为准，切勿对 `who_am_i` 已返回的非会员 4.5 Preview 提前本地拦截），并同时提供**两种可选方案**：① **升级/开通可灵会员**（优先展示 `tool_list` / `account` 动态返回的同区域链接，或提供对应区域官方会员计划页：中国区 `https://klingai.com/app/membership/membership-plan?r=26`，海外/Global `https://kling.ai/app/membership/membership-plan?r=26`）；② **沿用当前账号支持的 `kling-video-v4_5_preview` 规格（如 `480p`/`10s`）或改用 `who_am_i` 中的其他可用模型**（如可灵 4.0 `kling-video-v4_0` 最高 30 秒，或 `kling-video-v4_0_flash` 最高 20 秒），由用户确认选择后再继续。
 - **权限不足 / 灰度未开放类情况（如服务端返回灰度/白名单权限拒绝，或逐步放量功能在实时 `tool_list` 中未露出、`who_am_i` 无可用模型）→ 不要重新登录、不要换区、不要重试、也不要误用 `feedback` 上报故障**，直接告知用户："该功能处于灰度放量中，暂时对当前账号不可用，请继续关注！"然后**立即终止**。
 - **装错区域包导致的登录反复失败**：若用户 `login` 反复失败 / `who_am_i` 鉴权不通过，先核对其账号区域与所装包是否一致（国内站 ↔ 国内包、海外站 ↔ 海外包）。**不一致 → 不要反复重试登录**，应引导用户卸载当前包（`npm un -g <当前包名>`）后，按「安装与登录」表重装对应区域的包，再 `login`。
 

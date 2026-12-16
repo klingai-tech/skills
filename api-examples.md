@@ -151,9 +151,9 @@ kling omni_ref_video --model <model> --image ./ref.jpg --audio ./voice.mp3 \
 
 `kling-video-v4_5_preview` 支持 `text_to_video`、`image_to_video`（仅首帧 `first_image`，或首帧+尾帧 `first_image`+`tail_image`；`first_image` 必填，**不支持仅尾帧**）与 `draft_to_final_video`：
 
-- **可见性与会员权限（严格以实时 `who_am_i` 与账号权益为准）**：不同账号下 `kling-video-v4_5_preview` 在 `who_am_i` 中可能不可见（未返回），或对非会员可见但不可用（非会员调用 `kling-video-v4_5_preview` 或 `draft_to_final_video` 时服务端返回 `"This feature is not available for the current account tier."` / `AUTH.MembershipNeed`）。未指定模型时：国内与海外有效会员且 `who_am_i` 返回 4.5 Preview 时默认选用 `kling-video-v4_5_preview`（默认 `1080p` + `30` 秒）；不支持时自动降级到当前账号 `who_am_i` 可用兼容模型（如 `kling-video-v4_0`）。用户明确要求 4.5 Preview（或 `31–45` 秒、样片转正片）而当前账号不支持时，同时提供两种方案：① 升级会员（优先用动态链接，或官网会员计划页：中国区 `https://klingai.com/app/membership/membership-plan?r=26`、海外 `https://kling.ai/app/membership/membership-plan?r=26`）；② 降级到当前账号 `who_am_i` 可用模型（如 `kling-video-v4_0` 最高 30s / `kling-video-v4_0_flash` 最高 20s），经用户确认后执行。
-- `duration`：3–45 秒（步长 1 秒；国内与海外有效会员默认 `30` 秒，拿不到用户画像回退场景按 `who_am_i` 实时 `default` 如 `10` 秒；用户未指定时长时不覆盖默认值）。
-- `resolution`：国内与海外有效会员默认 **`1080p`**，可选 `480p`（样片 / draft）；拿不到用户画像回退场景按 `who_am_i` 实时 `default`（如 `480p` 样片）。
+- **可见性与默认规格（严格以实时 `who_am_i` 为准）**：只要实时 `who_am_i` 返回了 `kling-video-v4_5_preview`，会员与非会员均可直接使用（会员默认 `1080p` + `30s`；非会员默认 `480p` + `10s`），不得按非会员身份提前本地拦截。未指定模型且 `who_am_i` 未返回 4.5 Preview 时自动选用当前账号可用兼容模型（如 `kling-video-v4_0`）。当明确请求的模型或高阶规格未出现在 `who_am_i` 或被服务端返回 `"This feature is not available for the current account tier."` / `AUTH.MembershipNeed`（如非会员请求 `1080p`、`30s`/`31–45` 秒或 `draft_to_final_video`）时，提供两种方案：① 升级会员（优先动态链接，或中国区 `https://klingai.com/app/membership/membership-plan?r=26`、海外 `https://kling.ai/app/membership/membership-plan?r=26`）；② 使用当前账号实时支持的 `kling-video-v4_5_preview` 规格（如 `480p`/`10s`）或改用可灵 4.0 / 4.0 Flash，经用户确认后执行。
+- `duration`：3–45 秒（步长 1 秒；会员默认 `30` 秒，非会员默认 `10` 秒；用户未指定时长时沿用 `who_am_i` 实时默认值）。
+- `resolution`：会员默认 **`1080p`**，非会员默认 **`480p`**（样片 / draft）；用户未指定分辨率时沿用 `who_am_i` 实时默认值。
 - `aspect_ratio`：`auto`（智能，默认）、`21:9`、`16:9`、`4:3`、`1:1`、`3:4`、`9:16`；`imageCount`：`1`–`4`（默认 `1`，多条需会员）。
 - 不支持仅尾帧、参考音频、参考视频、Element 主体或多帧中间关键帧（`keyframe_*`）。
 

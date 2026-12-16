@@ -19,13 +19,13 @@ Choose the package for the region of your Kling account; the Global and China ac
 
 ## Recommended prompts
 
-- **Image series (Kling Image 4.0):** `Use Kling Image 4.0 to generate a series of three images in one request. Show the same red panda in a vintage spacesuit exiting a space station, drifting past a viewport, and turning to look at the blue Earth.`
-- **30s 1080p cinematic video (Kling 4.5 Preview, active members only):** `Use Kling 4.5 Preview to generate a 30-second, 1080p cinematic video: a mech warrior slams down from height onto the ground, sending out a shockwave that blasts apart rubble and dust as the camera rapidly pushes in.`
-- **First-frame product video (Kling 4.0 Flash):** `Use Kling 4.0 Flash to turn my sneaker product photo into a 20-second, 720p video. Start from the photo, slowly orbit the shoe, and end on a close-up of the upper.`
-- **Draft-to-final upgrade (Kling 4.5 Preview, active members only):** `Upgrade my completed Kling 4.5 Preview 480p draft video (<workRef>) to a 1080p final video with draft_to_final_video after confirming eligibility.`
-- **Multi-track audio (Kling Audio 1.0):** `Browse my Kling voice library, then prepare a Kling Audio 1.0 pro-mode radio intro with gentle piano music.`
+1. **History explainer video (Kling 4.5 Preview):** `Use Kling 4.5 Preview to create a cinematic explainer on the ancient Egyptian pyramids with narration, music, and SFX.`
+2. **E-commerce outfit UGC video (Kling 4.5 Preview):** `Use Kling 4.5 Preview to turn my uploaded outfit photo into a natural, realistic UGC video in a modern home.`
+3. **Reference video viral recreation (Kling 4.0 Omni-Ref):** `Use Kling 4.0 Omni-Ref with my reference video to recreate the viral Chinese Celestial Palace aesthetic and keep its BGM.`
+4. **Elements story music video (Kling 4.0 Omni-Ref + Elements):** `Use Kling 4.0 Omni-Ref with Girl A and Girl B from my Kling Elements to create a cohesive Japanese story music video.`
+5. **Concept image series (Kling Image 4.0):** `Use Kling Image 4.0 to create 3 cinematic concept stills for a claymation explainer on Odysseus's journey.`
 
-> **Kling 4.5 Preview member-only policy:** `kling-video-v4_5_preview` and `draft_to_final_video` require an active Kling membership and live `who_am_i` availability. When an account is not an active member or `who_am_i` does not expose Kling 4.5 Preview, the Skill does not silently swap models—it offers two options: (1) subscribe or upgrade membership on the regional official page (Global: `https://kling.ai/app/membership/membership-plan?r=26`, China: `https://klingai.com/app/membership/membership-plan?r=26`), or (2) confirm a downgrade to an available live model in `who_am_i` such as Kling 4.0 (`kling-video-v4_0`) or Kling 4.0 Flash (`kling-video-v4_0_flash`).
+> **Kling 4.5 Preview live `who_am_i` policy:** Both members and non-members can use `kling-video-v4_5_preview` whenever it is returned in live `who_am_i`, preserving live `who_am_i` defaults (`1080p` / `30s` for members; `480p` / `10s` for non-members) without local non-member pre-blocking. Only when an explicitly requested model or tier-gated setting is omitted from `who_am_i` or rejected with `AUTH.MembershipNeed` (such as a non-member requesting `1080p`, `30s`/`31–45s`, or `draft_to_final_video`), the Skill does not silently swap models—it offers two options: (1) subscribe or upgrade membership on the regional official page (Global: `https://kling.ai/app/membership/membership-plan?r=26`, China: `https://klingai.com/app/membership/membership-plan?r=26`), or (2) proceed with your account's live-supported `kling-video-v4_5_preview` settings (such as `480p`/`10s`) or an available live model in `who_am_i` such as Kling 4.0 (`kling-video-v4_0`) or Kling 4.0 Flash (`kling-video-v4_0_flash`).
 
 ## Install the npm plugin package
 
