@@ -1,6 +1,6 @@
 ---
 name: kling-cli
-version: 0.5.2
+version: 0.5.3
 description: >-
   可灵 AI（Kling）官方 CLI 的使用技能：从远端目录查找并加载创作工作流、生成图片、视频和音频、4.5 Preview 生成与样片转正片、使用可复用 Element 主体和动作控制。CLI 通过 MCP 服务与可灵交互：
   调用 text_to_image / image_to_image / text_to_video / image_to_video / omni_ref_video / draft_to_final_video / motion_control / text_to_audio / audio_edit（模型与参数规格由 who_am_i 动态声明），
@@ -209,7 +209,7 @@ kling <command> [args]
 | 6 | `image_to_video [--image <url\|path>] [prompt]` | 生成 | **异步** | 是 | 图生视频 / 关键帧；输入与 prompt 必填性依模型声明，返回 `generationId` |
 | 7 | `omni_ref_video <prompt>` | 生成 | **异步** | 是 | 混合图片、视频、音频、音色或 Element 参考，以及基于已有视频的视频修改（无单独 `video_edit` 命令）；类型以模型声明为准，返回 `generationId` |
 | 8 | `draft_to_final_video --source_work <workRef>` | 生成 | **异步** | 是 | 将可灵 4.5 Preview 未过期 480p 样片（`canUpscaleFinal=true`）升级为 1080p 正片（以 `who_am_i` 与会员权限为准），返回新 `generationId` |
-| 9 | `query_tasks <generationId>` | 任务查询 | 同步 | 是 | 按 `generationId` 查询生成状态与作品及可用下载格式 |
+| 9 | `query_tasks <generationId> [id2 ...]` | 任务查询 | 同步 | 是 | 按一个或多个 `generationId` 查询/并发轮询生成状态与作品，支持 `--output` 自动落盘与音频按需下载 |
 | 10 | `file_upload <filePath>` | 文件上传 | 同步 | 是 | 两步式上传（申请一次性票据 + 上传文件字节），返回公网 URL |
 | 11 | `element_create` | 主体素材 | 同步 | 是 | 从图片组或视频创建可复用 Element，返回 element id |
 | 12 | `element_list` / `element_get` | 主体素材 | 同步 | 是 | 列出 Element；按 id 获取完整类型与资源详情 |
@@ -257,7 +257,7 @@ kling <command> [args]
 3. **查某个命令怎么传参用 `kling <command> --help`**：对生成命令尽量读取实时 `who_am_i` 模型参数与输入槽位，其他 MCP 命令读取 `tools/list`（工具说明 + inputSchema）；离线 / 未登录时回退本地静态用法。完整模型与参数仍以 `who_am_i` 为准。
 4. **生成必须显式选模型**：`text_to_image` / `image_to_image` / `text_to_video` / `image_to_video` / `omni_ref_video` / `draft_to_final_video` / `motion_control` / `text_to_audio` / `audio_edit` 均必须带 `--model <名称>`（取自对应工具的 `who_am_i` 清单）。**CLI 不会替用户自动选默认模型**；`motion_control` 在真实 TTY 中缺少模型时会展示候选模型供用户选择，Agent / 管道 / CI 等非交互环境则在扣费前报错。
 5. **素材直接传本地路径或公网 URL**：按所选命令的帮助传图片、视频或音频素材；本地文件由 CLI 自动 `file_upload`，无需手动上传；**公网 URL（外部 CDN / 外链，或此前可灵任务返回的 `works[].url`）直接透传给服务端，无需先下载、重新上传或本地校验**。素材的格式 / 大小等限制以工具实时声明为准（`kling <command> --help` / `kling tool_list`）。
-6. **提交后立即反馈再轮询**：从响应取 `generationId` 与 `creditsConsumed` 先告知用户；再用 `kling query_tasks <generationId>` 轮询，或提交时加 `--poll [N]` 一步出结果（裸 `--poll` 默认 60s，`--poll 0` 关闭内联轮询）。
+6. **提交后立即反馈再轮询**：从响应取 `generationId` 与 `creditsConsumed` 先告知用户；再用 `kling query_tasks <generationId>` 轮询，或提交时加 `--poll [N]` / `--output <路径或目录>` 一步出结果并落盘（裸 `--poll` 图片/音频默认 `120s`、视频/动作控制/全能参考/样片转正片默认 `600s`，`--poll 0` 关闭内联轮询且不能与 `--output` 同用）。
 7. **结果在 `works[]`**：提取原片链接并按「结果展示」交付。视频有独立预览时优先用预览播放。
 8. **余额 / 会员看 `account`**：提交因余额不足被拒时，按「余额不足与充值」处理。
 9. **失败不自动改参重投**：参数类报错先对照 `who_am_i` 把正确写法告诉用户，经确认再重试；不得静默改 prompt / 换模型 / 增删图后自行重投。
@@ -282,7 +282,7 @@ kling <command> [args]
       2. **方案 2（沿用当前账号实时支持的规格或改用其他可用模型）**：使用当前账号在 `who_am_i` 支持的 `kling-video-v4_5_preview` 规格（如 `480p`/`10s`），或改用 **可灵 4.0 `kling-video-v4_0`**（最高 `30` 秒 / `1080p`）或 **可灵 4.0 Flash `kling-video-v4_0_flash`**（最高 `20` 秒 / `720p`），待用户确认后再提交。
 - CLI 的便捷 flag（`--imgResolution`、`--aspectRatio`、`--imageCount`、`--duration` 等）会映射为协议参数名透传；**未提供的参数由服务端回填默认值**。`motion_control` 若缺少服务端声明且没有默认值的必填参数，真实 TTY 会在上传前按值域引导选择/输入；非交互环境会一次列全缺失项并退出，不上传、不提交。
 - **输入按声明映射**：先用命令帮助确认 CLI 写法，再按 `who_am_i` 的 `inputs` 与 `arguments` 核对资源类型、槽位名和必填性；不要假设所有图生入口都必须有首帧，或所有生成命令都允许省略 prompt。使用具名输入时不得重复占用槽位，是否能与便捷 flag 混用以该命令帮助为准。各命令的映射和示例见 [api-examples.md](./api-examples.md)。
-- 九个生成命令中，`--poll` 可以省略选项值。其他生成选项需要显式传值，素材选项需与命令匹配。CLI 在上传前检查选项和必填素材。
+- 九个生成命令中，`--poll`（图片/音频不带值默认 `120s`，视频/动作控制/全能参考/样片转正片默认 `600s`）和 `--no-watermark`（配合 `--output <路径或目录>` 优先下载无水印链接）为开关选项；传入 `--output <路径或目录>` 会自动等待完成并将成品落盘（不能与 `--poll=0` 同用）。其他生成选项需要显式传值，素材选项需与命令匹配。CLI 在上传前检查选项和必填素材。
 - **按声明设置参数并核对组合限制**：根据创作意图选择入口，再按当前账号的 `who_am_i` 和工具说明检查所选模型的参数、默认值、可用组合与输入兼容性。用户明确要求的规格应显式传入相应参数。如果当前入口或模型无法满足，说明限制，等用户确认可用规格后再提交。
 - **图片生成**：按所选模型的 `arguments` 核对分辨率、出图张数和生成模式，按 `inputs` 核对参考图数量和槽位。用户要连贯组图时，按声明设置组图模式和出图张数，并在提示词中说明每张图的内容和共用的主体、风格。
 - 输入除单类数量外，还可能有 **`combinedItemCap` 合计上限**（跨输入槽位与 `elements` 等数组参数）。`image_to_video` / `omni_ref_video` 会在上传前校验相关槽位、必填输入和合计数量；不要把各类上限相加后当作允许总量。字段见 [reference.md](./reference.md)。
@@ -434,11 +434,11 @@ kling motion_control --model <model> --image ./subject.png --video ./motion.mp4 
 2. 从响应中取 **`generationId`**（一次提交对应一个 generationId）和 `creditsConsumed`。
 3. **立即告诉用户**：任务已提交，消耗多少灵感值，正在开始轮询。
 
-> **可选一步出结果**：提交命令支持 `--poll N`（裸写 `--poll` 默认 60s），提交后内联轮询直接返回终态结果（含 `works[]`），适合非交互/批处理。内联轮询的时间预算涵盖等待与查询。超时后可用原 `generationId` 继续查询。**交互式实时反馈场景仍优先用第 2 步逐次查询**。
+> **可选一步出结果与自动落盘**：提交命令支持 `--poll [N]`（裸写 `--poll` 图片/音频默认 `120s`、视频类默认 `600s`，内部采用 `2s→8s` 渐进退避并在遇到 429 限流时自动退避重试），以及 `--output <路径或目录>`（自动开启轮询并在完成后下载到本地，`--no-watermark` 优先下载无水印原件），适合非交互/批处理。超时或下载失败均不会取消任务且不授权重投，可用原 `generationId` 继续查询或补下。**交互式实时反馈场景仍优先用第 2 步逐次查询**。
 
 ### 第 2 步：逐次轮询并实时报告状态变化
 
-用 `query_tasks <generationId>` 逐次查询（**必须使用提交返回的 generationId**，不得捏造）：
+用 `query_tasks <generationId>`（批量任务可一次传多个 ID：`query_tasks <id1> <id2> ... [--poll] [--output <目录>]`）查询（**必须使用提交返回的 generationId**，不得捏造）：
 
 1. 读取返回的 `status`（下游透传字符串，**实测为大写**，如 `QUEUING` / `RUNNING` / `COMPLETED`；协议文档示例为小写 `submitted` / `succeed`——两种都可能出现，按**大小写不敏感**处理）：
    - `QUEUING` / `submitted` → 告诉用户："排队中，请稍候…"
@@ -456,10 +456,10 @@ kling motion_control --model <model> --image ./subject.png --video ./motion.mp4 
   - `works[].contentType`：`image` / `video` / `audio`。
 - **音频**：交付返回的 `audio_mp3` / `audio_wav` 混音试听链接。用户指定下载时核对 `audioDownload.formats`，使用最新 `workRef`，依次准备所需格式并交付每次的 `download.url` 和 `download.fileName`。专业作品可返回含混音、人声、音效、音乐的四轨 ZIP。
 - **图片**：用 `![描述](url)` 内联展示；**无论是否渲染成功，必须同时附上可点击的原始链接**。
-- **视频**：优先用 `works[].previewUrl` 内联播放，用户要求无水印时用 `works[].previewUrlWithoutWatermark`。缺少对应预览时用对应原片播放。始终附上可点击的原分辨率下载链接。若作品含 `sampleInfo`（如可灵 4.5 Preview 480p 样片，`sampleInfo.isSample=true`），交付时必须一并提示样片有效期（优先展示 `sampleInfo.expireTip`，缺省时展示 `ttlDays` / `expireTime`）；`canUpscaleFinal=true` 时可提示能在有效期内通过 `draft_to_final_video` 升级为 1080p 正片（需有效可灵会员）。
+- **视频**：优先用 `works[].previewUrl` 内联播放，用户要求无水印时用 `works[].previewUrlWithoutWatermark`。缺少对应预览时用对应原片播放。始终附上可点击的原分辨率下载链接。若作品含 `sampleInfo`（如可灵 4.5 Preview 480p 样片，`sampleInfo.isSample=true`），交付时必须一并提示样片有效期（优先展示 `sampleInfo.expireTip`，缺省时展示 `ttlDays` / `expireTime`）；`canUpscaleFinal=true` 时，**主动提示用户**如对样片满意可在有效期内用 `draft_to_final_video --model kling-video-v4_5_preview --source_work <workRef>` 一键升级为 1080p 正片（如非会员则同步给出同区域官方会员升级链接）。
 - **输出规格**：需要确认成品规格时，依据服务端作品信息或原片元数据核实。只有提交参数时，说明请求的规格。
 - **核心原则：资源链接必须明文输出给用户**（部分环境不支持内联渲染）。
-- 全部完成后给汇总；**资源链接可能有保留期限**，提醒用户及时保存。
+- 全部完成后给汇总；**资源链接可能有保留期限**，提醒用户及时保存（或使用 `--output <路径或目录>` 直接下载到本地，避免链接过期）。
 
 ### 典型耗时参考
 
@@ -511,21 +511,21 @@ kling <command> --help                  # 单命令自检：生成命令读 who_
 kling login
 kling who_am_i
 kling tool_list                         # 列出服务端当前暴露的工具（需登录、不扣费）
-kling text_to_image --model M [--imageCount N] [--imgResolution 1k|2k|4k|8k] [--aspectRatio 1:1|...] [--poll N] "提示词"
-kling image_to_image --model M --image <url|path> [--image ...] [--imageCount N] [--poll N] "提示词"
-kling text_to_video --model M [--duration N] [--aspectRatio 16:9|...] [--poll N] "提示词"
-kling image_to_video --model M [--image <url|path>] [--tailImage <url|path>] [--duration N] [--poll N] [提示词]
-kling image_to_video --model M --input <槽位名>=<url|path> [--input ...] [--poll N] [提示词]
-kling omni_ref_video --model M [--image <url|path> ...] [--video <url|path> ...] [--audio <url|path> ...] [--voice ID ...] [--elements JSON] [--input <槽位名>=<url|path> ...] [--poll N] "提示词"
-kling draft_to_final_video --model M --source_work WORK_REF [--poll N]
-kling text_to_audio --model M [--mode fast|pro] [--voice ID ...] "提示词"
-kling audio_edit --model M --source_work WORK_REF [--voice ID ...] "编辑指令"
+kling text_to_image --model M [--imageCount N] [--imgResolution 1k|2k|4k|8k] [--aspectRatio 1:1|...] [--poll [N]] [--output <path|dir>] [--no-watermark] "提示词"
+kling image_to_image --model M --image <url|path> [--image ...] [--imageCount N] [--poll [N]] [--output <path|dir>] [--no-watermark] "提示词"
+kling text_to_video --model M [--duration N] [--aspectRatio 16:9|...] [--poll [N]] [--output <path|dir>] [--no-watermark] "提示词"
+kling image_to_video --model M [--image <url|path>] [--tailImage <url|path>] [--duration N] [--poll [N]] [--output <path|dir>] [--no-watermark] [提示词]
+kling image_to_video --model M --input <槽位名>=<url|path> [--input ...] [--poll [N]] [--output <path|dir>] [--no-watermark] [提示词]
+kling omni_ref_video --model M [--image <url|path> ...] [--video <url|path> ...] [--audio <url|path> ...] [--voice ID ...] [--elements JSON] [--input <槽位名>=<url|path> ...] [--poll [N]] [--output <path|dir>] [--no-watermark] "提示词"
+kling draft_to_final_video --model M --source_work WORK_REF [--poll [N]] [--output <path|dir>] [--no-watermark]
+kling text_to_audio --model M [--mode fast|pro] [--voice ID ...] [--poll [N]] [--output <path|dir>] "提示词"
+kling audio_edit --model M --source_work WORK_REF [--voice ID ...] [--poll [N]] [--output <path|dir>] "编辑指令"
 kling voice_list
 kling voice_create --url <url|path> [--name NAME]
 kling voice_update ID --name NAME
 kling voice_delete ID
-kling query_tasks [--poll N] <generationId>
-kling query_tasks <generationId> --workRef WORK_REF --format MP3|WAV
+kling query_tasks <generationId> [generationId2 ...] [--poll [N]] [--output <path|dir>] [--no-watermark]
+kling query_tasks <generationId> --workRef WORK_REF --format MP3|WAV [--output <path|dir>]
 kling file_upload <filePath>
 kling element_create --name N --description D --tag T (--video <url|path> | --cover <url|path> --secondary <url|path> [--secondary ...]) [--voice <url|path>]
 kling element_list
@@ -533,7 +533,7 @@ kling element_get <elementId>
 kling element_update <elementId> [--name N] [--description D] [--tag T ...] [--secondary <url|path> ...] [--video <url|path>] [--voice <url|path>]
 kling element_delete <elementId>
 kling motion_library_list
-kling motion_control --model M --image <url|path> (--video <url|path> | --motionId <id>) [--poll N] [提示词]
+kling motion_control --model M --image <url|path> (--video <url|path> | --motionId <id>) [--poll [N]] [--output <path|dir>] [--no-watermark] [提示词]
 kling feedback --summary S --category C [--triggerMode agent_initiated|user_initiated] [--tool NAME ...] [--generationId ID ...] [--modelVersion M ...] [--relatedTaskTraceId ID ...]
 kling account
 kling logout                            # 注销服务端授权并清除本地登录态
