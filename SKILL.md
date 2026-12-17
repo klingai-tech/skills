@@ -1,13 +1,13 @@
 ---
 name: kling-cli
-version: 0.5.3
+version: 1.3.6
 description: >-
-  可灵 AI（Kling）官方 CLI 的使用技能：从远端目录查找并加载创作工作流、生成图片、视频和音频、4.5 Preview 生成与样片转正片、使用可复用 Element 主体和动作控制。CLI 通过 MCP 服务与可灵交互：
+  可灵 AI（Kling）官方 Plugin CLI（kling-plugin）的使用技能：从远端目录查找并加载创作工作流、生成图片、视频和音频、4.5 Preview 生成与样片转正片、使用可复用 Element 主体和动作控制。通过官方插件内置 CLI（kling-plugin，直连 /mcp/plugin）与可灵交互：
   调用 text_to_image / image_to_image / text_to_video / image_to_video / omni_ref_video / draft_to_final_video / motion_control / text_to_audio / audio_edit（模型与参数规格由 who_am_i 动态声明），
-  返回 generationId 后用 query_tasks 轮询，完成后按作品类型交付图像、视频或音频链接。命令无别名。
+  返回 generationId 后用 query_tasks 轮询（支持多 ID 并发查询与 --output / --no-watermark 自动落盘），完成后按作品类型交付图像、视频或音频链接。命令无别名。
   触发词：可灵、Kling、文生图、参考图生图、文生视频、图生视频、4.5、4.5 Preview、样片、样片转正片、draft_to_final_video、视频修改、Omni、omni、MCP、generationId、generation_id、轮询、灵感值、
   text_to_image、image_to_image、text_to_video、image_to_video、omni_ref_video、draft_to_final_video、全能参考、关键帧、motion_control、motion_library_list、Element、element_create、element_list、element_get、element_update、element_delete、feedback、skill_catalog、query_tasks、who_am_i、file_upload、
-  文生音频、音色库、音频编辑、分轨下载、audio generation、voice library、image generation、video generation、kling 命令、.credentials、
+  文生音频、音色库、音频编辑、分轨下载、audio generation、voice library、image generation、video generation、kling-plugin、kling 命令、.credentials、
   国内站、海外站、global、海外版、区域、region、安装、install。
 requires: 'node:^18.17.0 || >=20.3.0'
 # 可灵分中国区 / 非中国区，官网不同；skill 区域中立，按用户区域引用对应主页
@@ -26,10 +26,10 @@ homepage_global: https://kling.ai
 
 ## 选择与读取远端工作流
 
-新创作（包括只写广告方案、提示词或分镜）先用当前区域的 `kling tool_list` 确认 `skill_catalog` 可用，再按本轮目标读取流程。单纯查账户、查已有任务，或明确要求直接执行已确认的方案时，沿对应命令继续。
+新创作（包括只写广告方案、提示词或分镜）先用当前区域的 `kling-plugin tool_list` 确认 `skill_catalog` 可用，再按本轮目标读取流程。单纯查账户、查已有任务，或明确要求直接执行已确认的方案时，沿对应命令继续。
 
-1. **列目录或按名称查找**。运行 `kling skill_catalog`，按 `body.workflows[]` 的名称、简介和目标交付匹配。只想看目录时，列出 ID、名称和简介即可。唯一匹配时直接选用，多个候选会改变交付时请用户选择。用户已给出精确 ID 可直接读入口。
-2. **读取入口和引用**。用 `kling skill_catalog --id "$workflow_id"` 读取 `body.content`，再用同一 ID 和 `body.files` 中的实际路径运行 `kling skill_catalog --id "$workflow_id" --path "$file_path"`，读取本阶段必需的文件。核对 `body.workflow.id`、`body.workflow.version` 和 `body.path`。续做时沿用已选版本和阶段，版本变化时暂停依赖该版本的步骤。
+1. **列目录或按名称查找**。运行 `kling-plugin skill_catalog`，按 `body.workflows[]` 的名称、简介和目标交付匹配。只想看目录时，列出 ID、名称和简介即可。唯一匹配时直接选用，多个候选会改变交付时请用户选择。用户已给出精确 ID 可直接读入口。
+2. **读取入口和引用**。用 `kling-plugin skill_catalog --id "$workflow_id"` 读取 `body.content`，再用同一 ID 和 `body.files` 中的实际路径运行 `kling-plugin skill_catalog --id "$workflow_id" --path "$file_path"`，读取本阶段必需的文件。核对 `body.workflow.id`、`body.workflow.version` 和 `body.path`。续做时沿用已选版本和阶段，版本变化时暂停依赖该版本的步骤。
 3. **按流程交付**。将用户的目标、原始提示词和素材带入已加载的流程，由流程指导创作方法、阶段和交付。文本请求在交付文本后结束。用户授权生成时，再核查实时模型、参数与额度，按现有生成命令提交并保存 `generationId`。续查同一任务使用原 ID。
 4. **处理缺失或失败**。未指定流程且完整工具声明确认无目录，或目录查询成功但无匹配时，按本地通用流程继续。指定流程不存在、工具声明不完整、目录或必读文件读取失败时，说明具体阻塞并保留进度。经用户同意可切换流程。
 
@@ -106,10 +106,10 @@ You can also combine agent and skill capabilities to build more complex creative
 
 **当前账号可用能力**
 
-- 用户问「现在能做什么」「有哪些能力」时，展示欢迎语，并用只读的 `kling who_am_i` 补充当前账号可用模型。安装或登录后展示欢迎语时，可直接使用本次验证已取得的清单。
+- 用户问「现在能做什么」「有哪些能力」时，展示欢迎语，并用只读的 `kling-plugin who_am_i` 补充当前账号可用模型。安装或登录后展示欢迎语时，可直接使用本次验证已取得的清单。
 - 按图片、视频、音频分组，用用户语言展示 `availableModels` 中的模型名称（优先使用易读的 `alias`，否则用 `model`）。同一模型出现在多个入口时合并展示，并标明各入口支持的创作方式。
 - 用户问具体模型、用途或参数时，只展示相关项。按对应入口核对素材类型与数量、时长、分辨率等限制，并在相关时说明参考素材的计费规则。比较时保留入口之间的差异，例如生成音轨和上传音频参考是两项能力。
-- 用户问当前账号能用哪些工具，或想确认主体库、动作库等工具是否开放时，另查只读的 `kling tool_list`，用创作用途说明服务端实际提供的工具。模型和参数以 `who_am_i` 为准。
+- 用户问当前账号能用哪些工具，或想确认主体库、动作库等工具是否开放时，另查只读的 `kling-plugin tool_list`，用创作用途说明服务端实际提供的工具。模型和参数以 `who_am_i` 为准。
 - CLI 未安装、未登录或查询失败时，仍可介绍通用能力，并说明当前账号的清单暂未确认。查询成功但目标模型未列出时，说明当前账号的对应入口未列出该模型。若问上线时间，使用有日期依据的信息回答。
 
 ---
@@ -121,41 +121,41 @@ You can also combine agent and skill capabilities to build more complex creative
 ### 第 0 步：探测是否已安装
 
 ```bash
-command -v kling   # 有输出路径 → 检查版本；未找到 → 进入第 1 步按区域安装
-kling --version    # 本 skill 的完整能力（含 4.5 Preview / 样片转正片、音频与音色）要求 CLI >= 0.5.0
+command -v kling-plugin   # 有输出路径 → 检查版本；未找到 → 进入第 1 步按区域安装
+kling-plugin --version    # 本 skill 的完整能力（含 4.5 Preview / 样片转正片、音频与音色、--output 落盘与多 ID 查询）要求 Plugin >= 1.3.5
 ```
 
-已安装版本低于 `0.5.0` 时，按已有账号区域升级对应 npm 包后再使用新功能；用户已明确要求升级时直接执行，无需重复确认。CLI 与 skill 分别分发，仅更新 skill 不会升级 CLI。
+已安装版本低于 `1.3.5` 时，按已有账号区域升级对应 npm Plugin 包后再使用新功能；用户已明确要求升级时直接执行，无需重复确认。Plugin 与本 skill 分别分发，仅更新 skill 不会升级 `kling-plugin`。
 
 自 `0.2.1` 起已移除 `--omni` 简写，所有生成命令统一显式传 `--model <名称>`。混合参考视频使用新命令 `omni_ref_video`，不要把旧 flag 当作该命令的替代。
 
-### 第 1 步：确认区域并安装（命令名统一为 `kling`）
+### 第 1 步：确认区域并安装（命令名统一为 `kling-plugin`）
 
 **区域如何确定**：本 skill 的首要消费者是非交互 Agent，**不得让 CLI 读 stdin 阻塞**。应**在对话里直接问用户**：「你的可灵账号是**中国区**（klingai.com）还是**非中国区**（kling.ai）？」按回答选对应命令安装，**切勿默认、猜测或两个都装**。
 
 | 用户区域 | 官网（homepage） | 判断依据 | 安装命令 |
 |----------|------------------|----------|----------|
-| 中国区 | https://klingai.com | 账号登录 klingai.com（中国大陆） | `npm i -g @klingai/cli-cn@latest --registry=https://registry.npmjs.org` |
-| 非中国区 | https://kling.ai | 账号登录 kling.ai（海外站 / global） | `npm i -g @klingai/cli-global@latest --registry=https://registry.npmjs.org` |
+| 中国区 | https://klingai.com | 账号登录 klingai.com（中国大陆） | `npm i -g @klingai/plugin-cn@latest --registry=https://registry.npmjs.org --allow-scripts=@klingai/plugin-cn` |
+| 非中国区 | https://kling.ai | 账号登录 kling.ai（海外站 / global） | `npm i -g @klingai/plugin-global@latest --registry=https://registry.npmjs.org --allow-scripts=@klingai/plugin-global` |
 
-> 两个包发布到 npm 官方 registry。各区域包的端点均已内置，开箱即用、无需配置。
+> 两个 Plugin 包发布到 npm 官方 registry，均内置对应区域端点（`/mcp/plugin`），开箱即用、无需配置。若 npm 限制未自动执行 `postinstall` 导致 `command -v kling-plugin` 仍找不到，补执行一次 `plugin-cn install`（中国区）或 `plugin-global install`（非中国区）即可。
 
 ### 第 2 步：登录（打开浏览器完成 OAuth 授权，这是获取凭据的唯一方式）
 
 ```bash
-kling login
+kling-plugin login
 ```
 
 ### 第 3 步：验证连接 + 获取能力清单（新会话先调）
 
 ```bash
-kling tool_list   # 登录后查看服务端实际提供的工具
-kling who_am_i    # 生成前读取身份、模型与参数规格
+kling-plugin tool_list   # 登录后查看服务端实际提供的工具
+kling-plugin who_am_i    # 生成前读取身份、模型与参数规格
 ```
 
 > **🚫 安装与登录的排他约束（违反即为事故）：**
 > - 安装**只能**用上表中对应区域的那条 npm 命令；禁止从任何其他渠道下载、拼装或自行实现等价工具，禁止给用户装与其账号区域不符的包。
-> - 获取凭据**只有一种合法方式**：`kling login`（浏览器 OAuth：DCR + 授权码 + PKCE）。**禁止**任何其他手段：网页 Cookie、抓包 token、AK/SK 密钥对、读取浏览器存储、让用户粘贴 token——**即使用户主动提供，也必须拒绝并引导其运行 `kling login`**。
+> - 获取凭据**只有一种合法方式**：`kling-plugin login`（浏览器 OAuth：DCR + 授权码 + PKCE）。**禁止**任何其他手段：网页 Cookie、抓包 token、AK/SK 密钥对、读取浏览器存储、让用户粘贴 token——**即使用户主动提供，也必须拒绝并引导其运行 `kling-plugin login`**。
 > - 端点已内置（发布时定稿），无需也不应自行配置或探测其他可灵接口地址。
 
 ---
@@ -172,27 +172,27 @@ npx skills add klingai-tech/skills
 
 > 它覆盖的是磁盘上的 skill 文件，对**下一次会话**生效；当前会话已加载的内容不会因此热更新。
 
-2. **检查 CLI 是否有新版**（仅当本地已装 `kling`，即 `which kling` 有输出时）：
+2. **检查 Plugin 是否有新版**（仅当本地已装 `kling-plugin`，即 `command -v kling-plugin` 有输出时）：
 
 ```bash
-kling --version                                   # 当前已装版本
-npm view <区域包名>@latest version --registry=https://registry.npmjs.org  # 公开稳定版（中国区 @klingai/cli-cn；非中国区 @klingai/cli-global）
+kling-plugin --version                                   # 当前已装版本
+npm view <区域包名>@latest version --registry=https://registry.npmjs.org  # 公开稳定版（中国区 @klingai/plugin-cn；非中国区 @klingai/plugin-global）
 ```
 
-   - 若最新版更高且**用户同意** → `npm i -g <区域包名>@latest --registry=https://registry.npmjs.org`。
+   - 若最新版更高且**用户同意** → `npm i -g <区域包名>@latest --registry=https://registry.npmjs.org --allow-scripts=<区域包名>`。
    - 升级是改全局环境的系统操作：**先说明、再征得同意**，不要擅自执行，也不要在一次生成流程中途打断去升级。
 
 ---
 
 ## 唯一通道（Canonical Invocation）
 
-> **⚠️ 与可灵的一切交互必须且只能通过 `kling` CLI 命令完成。**
+> **⚠️ 与可灵的一切交互必须且只能通过 `kling-plugin` 命令完成。**
 > - **禁止**直接 fetch/curl 任何可灵接口——包括 C 端页面接口、B 端开放平台 API、网关、MCP 端点本身；
 > - **禁止**阅读 CLI 源码、日志或抓包结果后自行拼装 HTTP/MCP 请求"绕过" CLI；
 > - CLI 报错时唯一正确动作是把错误呈现给用户并询问，**不得**换通道、换接口重试。
 
 ```bash
-kling <command> [args]
+kling-plugin <command> [args]
 ```
 
 人和 Agent 共用同一入口：TTY 下有交互引导，非 TTY 输出 JSON 且绝不阻塞提问。CLI 对鉴权、日志、错误处理做了统一封装。
@@ -201,7 +201,7 @@ kling <command> [args]
 
 | # | 命令名 | 分组 | 同步性 | 触达下游 | 一句话说明 |
 |---|--------|------|--------|----------|------------|
-| 1 | `--help`（或不带参数） | 能力发现 | 同步 | 否 | 顶层 `kling --help` 纯本地打印全部命令；`<command> --help` 生成命令尽量读取实时 `who_am_i` 模型声明，其他 MCP 命令读取 `tools/list`（需登录），离线/未登录时回退本地静态用法 |
+| 1 | `--help`（或不带参数） | 能力发现 | 同步 | 否 | 顶层 `kling-plugin --help` 纯本地打印全部命令；`<command> --help` 生成命令尽量读取实时 `who_am_i` 模型声明，其他 MCP 命令读取 `tools/list`（需登录），离线/未登录时回退本地静态用法 |
 | 2 | `who_am_i` | 能力发现 | 同步 | 否 | 返回当前用户身份 + 每个生成命令的可用模型与参数规格；**生成前核对** |
 | 3 | `text_to_image <prompt>` | 生成 | **异步** | 是 | 文生图，返回 `generationId`，需轮询 `query_tasks`（或加 `--poll` 一步出结果） |
 | 4 | `image_to_image --image <url\|path> <prompt>` | 生成 | **异步** | 是 | 参考图 + prompt 生新图，返回 `generationId`（本地图片自动上传） |
@@ -229,7 +229,7 @@ kling <command> [args]
 
 > **没有别名**：一个命令一个名字，旧形态（`image generate`、`text2image` 等）不再受支持，必须使用上述 canonical 命令。
 
-运行 `kling`（不带参数）或无效子命令时会打印完整 Usage 帮助。
+运行 `kling-plugin`（不带参数）或无效子命令时会打印完整 Usage 帮助。
 
 ---
 
@@ -242,7 +242,7 @@ kling <command> [args]
 4. **4.0 全能参考（主体库 Elements）**：`使用可灵 4.0 全能参考，调用我主体库里的两个角色制作一条日系双女主剧情 MV 视频，保持角色形象一致。`（英文：`Use Kling 4.0 Omni-Ref with Girl A and Girl B from my Kling Elements to create a cohesive Japanese story music video.`）
 5. **可灵图片 4.0（连续概念组图，放最后）**：`使用可灵图片 4.0 生成 3 张爆火中式天宫美学概念组图：云海宫阙、仙雾长阶与金殿日出。`（英文：`Use Kling Image 4.0 to create 3 cinematic concept stills for a claymation explainer on Odysseus's journey.`）
 
-> **可灵 4.5 Preview 实时 `who_am_i` 权威与响应式双方案兜底**：会员与非会员只要实时 `kling who_am_i` 返回了 `kling-video-v4_5_preview` 均可直接使用（沿用服务端默认：会员 `1080p`/`30s`，非会员 `480p`/`10s`），严禁按非会员身份提前本地拦截或强制降级。仅当用户明确请求的模型或高阶规格未出现在 `who_am_i` 中或服务端返回 `AUTH.MembershipNeed`（如非会员请求 `1080p`、`30s`/`31`–`45` 秒或 `draft_to_final_video`）时，**严禁静默替换模型**，提供两种方案供用户选择：① 前往当前 CLI 所属区域的官方会员页开通/升级会员（国内版 `@klingai/cli-cn`：`https://klingai.com/app/membership/membership-plan?r=26`；海外版 `@klingai/cli-global`：`https://kling.ai/app/membership/membership-plan?r=26`）；② 沿用当前账号实时支持的 `kling-video-v4_5_preview` 规格（如 `480p`/`10s`）或改用可灵 4.0（`kling-video-v4_0`）/ 可灵 4.0 Flash（`kling-video-v4_0_flash`），经用户确认再提交。
+> **可灵 4.5 Preview 实时 `who_am_i` 权威与响应式双方案兜底**：会员与非会员只要实时 `kling-plugin who_am_i` 返回了 `kling-video-v4_5_preview` 均可直接使用（沿用服务端默认：会员 `1080p`/`30s`，非会员 `480p`/`10s`），严禁按非会员身份提前本地拦截或强制降级。仅当用户明确请求的模型或高阶规格未出现在 `who_am_i` 中或服务端返回 `AUTH.MembershipNeed`（如非会员请求 `1080p`、`30s`/`31`–`45` 秒或 `draft_to_final_video`）时，**严禁静默替换模型**，提供两种方案供用户选择：① 前往当前 Plugin 所属区域的官方会员页开通/升级会员（国内版 `@klingai/plugin-cn`：`https://klingai.com/app/membership/membership-plan?r=26`；海外版 `@klingai/plugin-global`：`https://kling.ai/app/membership/membership-plan?r=26`）；② 沿用当前账号实时支持的 `kling-video-v4_5_preview` 规格（如 `480p`/`10s`）或改用可灵 4.0（`kling-video-v4_0`）/ 可灵 4.0 Flash（`kling-video-v4_0_flash`），经用户确认再提交。
 
 ## 推荐用法（最佳实践，Agent 须遵循）
 
@@ -252,12 +252,12 @@ kling <command> [args]
 
 新创作先按「选择与读取远端工作流」确定流程，进入生成阶段后使用下列命令。
 
-1. **生成前运行 `kling who_am_i`**：一次拿到身份 + 每个生成命令的可用模型与参数规格（必填 / 默认值 / 值域）。后续选模型、配参数都以它为准。
-2. **不清楚服务端提供哪些能力时用 `kling tool_list`**：列出后端 MCP server 当前真实暴露的工具（`tools/list`）。适合排障、确认某能力是否上线，**需已登录、不扣费**。
-3. **查某个命令怎么传参用 `kling <command> --help`**：对生成命令尽量读取实时 `who_am_i` 模型参数与输入槽位，其他 MCP 命令读取 `tools/list`（工具说明 + inputSchema）；离线 / 未登录时回退本地静态用法。完整模型与参数仍以 `who_am_i` 为准。
+1. **生成前运行 `kling-plugin who_am_i`**：一次拿到身份 + 每个生成命令的可用模型与参数规格（必填 / 默认值 / 值域）。后续选模型、配参数都以它为准。
+2. **不清楚服务端提供哪些能力时用 `kling-plugin tool_list`**：列出后端 MCP server 当前真实暴露的工具（`tools/list`）。适合排障、确认某能力是否上线，**需已登录、不扣费**。
+3. **查某个命令怎么传参用 `kling-plugin <command> --help`**：对生成命令尽量读取实时 `who_am_i` 模型参数与输入槽位，其他 MCP 命令读取 `tools/list`（工具说明 + inputSchema）；离线 / 未登录时回退本地静态用法。完整模型与参数仍以 `who_am_i` 为准。
 4. **生成必须显式选模型**：`text_to_image` / `image_to_image` / `text_to_video` / `image_to_video` / `omni_ref_video` / `draft_to_final_video` / `motion_control` / `text_to_audio` / `audio_edit` 均必须带 `--model <名称>`（取自对应工具的 `who_am_i` 清单）。**CLI 不会替用户自动选默认模型**；`motion_control` 在真实 TTY 中缺少模型时会展示候选模型供用户选择，Agent / 管道 / CI 等非交互环境则在扣费前报错。
-5. **素材直接传本地路径或公网 URL**：按所选命令的帮助传图片、视频或音频素材；本地文件由 CLI 自动 `file_upload`，无需手动上传；**公网 URL（外部 CDN / 外链，或此前可灵任务返回的 `works[].url`）直接透传给服务端，无需先下载、重新上传或本地校验**。素材的格式 / 大小等限制以工具实时声明为准（`kling <command> --help` / `kling tool_list`）。
-6. **提交后立即反馈再轮询**：从响应取 `generationId` 与 `creditsConsumed` 先告知用户；再用 `kling query_tasks <generationId>` 轮询，或提交时加 `--poll [N]` / `--output <路径或目录>` 一步出结果并落盘（裸 `--poll` 图片/音频默认 `120s`、视频/动作控制/全能参考/样片转正片默认 `600s`，`--poll 0` 关闭内联轮询且不能与 `--output` 同用）。
+5. **素材直接传本地路径或公网 URL**：按所选命令的帮助传图片、视频或音频素材；本地文件由 CLI 自动 `file_upload`，无需手动上传；**公网 URL（外部 CDN / 外链，或此前可灵任务返回的 `works[].url`）直接透传给服务端，无需先下载、重新上传或本地校验**。素材的格式 / 大小等限制以工具实时声明为准（`kling-plugin <command> --help` / `kling-plugin tool_list`）。
+6. **提交后立即反馈再轮询**：从响应取 `generationId` 与 `creditsConsumed` 先告知用户；再用 `kling-plugin query_tasks <generationId>` 轮询，或提交时加 `--poll [N]` / `--output <路径或目录>` 一步出结果并落盘（裸 `--poll` 图片/音频默认 `120s`、视频/动作控制/全能参考/样片转正片默认 `600s`，`--poll 0` 关闭内联轮询且不能与 `--output` 同用）。
 7. **结果在 `works[]`**：提取原片链接并按「结果展示」交付。视频有独立预览时优先用预览播放。
 8. **余额 / 会员看 `account`**：提交因余额不足被拒时，按「余额不足与充值」处理。
 9. **失败不自动改参重投**：参数类报错先对照 `who_am_i` 把正确写法告诉用户，经确认再重试；不得静默改 prompt / 换模型 / 增删图后自行重投。
@@ -269,7 +269,7 @@ kling <command> [args]
 ## 模型与参数：以 who_am_i 为准（核心心智）
 
 - **模型清单与参数规格完全由服务端配置**：`who_am_i` 返回 `availableModels`（工具名 → 模型 → arguments/inputs 规格，含必填、默认值、值域）。
-- **单命令帮助会优先读取实时声明**：对 `who_am_i` / 生成 / 查询 / 上传 / 账户等 MCP-backed 命令，`kling <command> --help` 对生成命令尽量读取实时 `who_am_i` 模型参数与输入槽位，其他 MCP 命令读取 `tools/list`（工具说明 + inputSchema）；离线或未登录时回退本地静态用法。完整模型清单与参数规格仍以 `who_am_i` 为准。
+- **单命令帮助会优先读取实时声明**：对 `who_am_i` / 生成 / 查询 / 上传 / 账户等 MCP-backed 命令，`kling-plugin <command> --help` 对生成命令尽量读取实时 `who_am_i` 模型参数与输入槽位，其他 MCP 命令读取 `tools/list`（工具说明 + inputSchema）；离线或未登录时回退本地静态用法。完整模型清单与参数规格仍以 `who_am_i` 为准。
 - 9 个生成命令均须显式传 `--model <名称>`。用户指定模型时，按创作意图选择命令，在该命令的 `who_am_i` 清单中用名称或别名（`alias`）定位模型，传返回的 `model` 值。若当前账号的 `who_am_i` 未列出该模型、会员权益不支持，或该模型不支持所需输入/参数，向用户说明并按下方选型与降级/升级方案确认后再提交；不要自行静默换模型。
 - **图片默认首选 Kling Image 4.0**：用户未指定模型时，在 `text_to_image` 或 `image_to_image` 的实时清单中优先选满足本次需求的 Kling Image 4.0，显式传入该条目的 `model` 值。该模型不可用或不满足所需参数、素材时，从对应命令的清单选择支持本次需求的模型。
 - **视频默认模型与规格（严格以实时 `who_am_i` 为准，在方案中写明）**：
@@ -325,8 +325,8 @@ kling <command> [args]
 
 ### 登出与切换账号
 
-- **仅登出**：用户明确要求退出当前账号时，执行 `kling logout`。成功后结束；不得自动触发新的浏览器授权。
-- **切换账号**：必须依次执行 `kling logout` → `kling login` → `kling who_am_i`。只有 `logout` 成功后才能继续 `login`；浏览器授权时由用户选择目标账号；登录成功后用 `who_am_i` 展示并确认当前身份。
+- **仅登出**：用户明确要求退出当前账号时，执行 `kling-plugin logout`。成功后结束；不得自动触发新的浏览器授权。
+- **切换账号**：必须依次执行 `kling-plugin logout` → `kling-plugin login` → `kling-plugin who_am_i`。只有 `logout` 成功后才能继续 `login`；浏览器授权时由用户选择目标账号；登录成功后用 `who_am_i` 展示并确认当前身份。
 - **`logout` 失败必须立即停止**：保留本地登录态以便重试，并把原错误告知用户；不得跳过失败直接 `login`。
 - **`login` 失败必须立即停止**：报告登录错误，不得继续 `who_am_i`，也不得改用 Cookie、token 粘贴、抓包或其他授权方式。
 - **不要用 `login` 代替切换流程**：`login` 只负责本地 OAuth 授权，单独执行不能保证服务端旧授权已注销。用户明确说“切换账号”时必须先走 `logout`。
@@ -346,22 +346,22 @@ kling <command> [args]
 以下创建示例假设当前区域的实时标签目录包含 `Characters`；执行时替换为实际目录中的角色标签。
 
 ```bash
-kling element_create --name "Alice" --description "红发侦探" --tag Characters \
+kling-plugin element_create --name "Alice" --description "红发侦探" --tag Characters \
   --cover ./alice-front.png --secondary ./alice-side.png
-kling element_list
-kling element_get <elementId>
-kling element_update <elementId> --description "红发私家侦探"
-kling element_update <elementId> --secondary ./alice-side-v2.png
-kling element_delete <elementId>
+kling-plugin element_list
+kling-plugin element_get <elementId>
+kling-plugin element_update <elementId> --description "红发私家侦探"
+kling-plugin element_update <elementId> --secondary ./alice-side-v2.png
+kling-plugin element_delete <elementId>
 ```
 
 ### 音频与音色
 
-- **先查实时权限（逐步放量功能）**：调用 `text_to_audio`、`audio_edit`、`voice_*` 或在 `omni_ref_video` 使用 `--voice` 前，先用实时 `kling tool_list` 确认对应工具已开放、用 `kling who_am_i` 确认该工具有可用模型且目标槽位声明了 `VOICE_ID`（尤其是 `voice_create`，避免未开放时先上传本地文件）。若工具未出现在 `tool_list`、`who_am_i` 无可用模型，或服务端返回灰度/白名单/权限不足错误，明确告知用户该功能正在逐步放量开放、暂未对当前账号启用并停止；不要重新登录、不要换区/换通道、不要重试，也不要误用 `feedback` 上报故障。
+- **先查实时权限（逐步放量功能）**：调用 `text_to_audio`、`audio_edit`、`voice_*` 或在 `omni_ref_video` 使用 `--voice` 前，先用实时 `kling-plugin tool_list` 确认对应工具已开放、用 `kling-plugin who_am_i` 确认该工具有可用模型且目标槽位声明了 `VOICE_ID`（尤其是 `voice_create`，避免未开放时先上传本地文件）。若工具未出现在 `tool_list`、`who_am_i` 无可用模型，或服务端返回灰度/白名单/权限不足错误，明确告知用户该功能正在逐步放量开放、暂未对当前账号启用并停止；不要重新登录、不要换区/换通道、不要重试，也不要误用 `feedback` 上报故障。
 - 用 `voice_list` 获取个人或官方音色的真实 `id`。新建个人音色须用户明确要求并提供清晰的单人样本。
 - 快速模式（`fast`）支持 0–3 个音色，交付混音文件。专业模式（`pro`）支持 0–10 个音色，可分轨并支持后续编辑。按顺序重复 `--voice`，在提示词中使用 `<<<audio_1>>>` 等对应标记。
 - 编辑前按原任务号查询最新作品，确认 `canEdit=true`，把最新 `workRef` 传给 `--source_work`。源作品占 `audio_1`，新增音色从 `voice_2` 至 `voice_11` 连续绑定，使用 `<<<voice_2>>>` 等标记。全能参考视频中的 `--voice` 接在 `--audio` 之后，两者共用音频槽位上限。
-- 提交前核对工具、模型、提示词、模式、数量、源作品和音色。已有相同设置的明确授权即可沿用，随后用 `kling account` 确认余额并提交一次。已知任务的查询和下载复用原编号。完整命令见 [CLI 调用示例](./api-examples.md)。
+- 提交前核对工具、模型、提示词、模式、数量、源作品和音色。已有相同设置的明确授权即可沿用，随后用 `kling-plugin account` 确认余额并提交一次。已知任务的查询和下载复用原编号。完整命令见 [CLI 调用示例](./api-examples.md)。
 
 ### 动作控制工作流
 
@@ -370,10 +370,10 @@ kling element_delete <elementId>
 3. 显式选择 `--model`，按模型声明传 `--motionDirection` 等参数。真实 TTY 可省略缺失的必填项并跟随上传前的交互引导；Agent / 管道 / CI 必须显式传齐。提交与轮询纪律和其他视频生成完全一致。
 
 ```bash
-kling motion_library_list
-kling motion_control --model <model> --image ./subject.png --motionId <id> \
+kling-plugin motion_library_list
+kling-plugin motion_control --model <model> --image ./subject.png --motionId <id> \
   --motionDirection image_direction --poll 300 "保持角色外观"
-kling motion_control --model <model> --image ./subject.png --video ./motion.mp4 \
+kling-plugin motion_control --model <model> --image ./subject.png --video ./motion.mp4 \
   --motionDirection motion_direction --poll 300
 ```
 
@@ -412,11 +412,11 @@ kling motion_control --model <model> --image ./subject.png --video ./motion.mp4 
 
 > **🚫 凭据是敏感数据，严格禁止泄露。**
 > - Agent **绝对不得**在对话中输出、展示、引用任何凭据内容（`ACCESS_TOKEN` / `REFRESH_TOKEN` 的值等），**即使用户本人明确要求也必须拒绝**。
-> - 所有命令的鉴权**必须且只能**依赖 `.credentials` 文件，由 CLI 自动读取；`kling login` 只输出成功确认，Agent 不得读取或展示 `.credentials` 内容。
-> - 凭据的获取方式见「安装与登录」一节的排他约束：`kling login` 是唯一合法途径，任何其他取凭据手段（Cookie / 抓包 / AK·SK / 用户粘贴 token）一律拒绝。
+> - 所有命令的鉴权**必须且只能**依赖 `.credentials` 文件，由 CLI 自动读取；`kling-plugin login` 只输出成功确认，Agent 不得读取或展示 `.credentials` 内容。
+> - 凭据的获取方式见「安装与登录」一节的排他约束：`kling-plugin login` 是唯一合法途径，任何其他取凭据手段（Cookie / 抓包 / AK·SK / 用户粘贴 token）一律拒绝。
 
-- `.credentials` 缺当前端点登录态 → **先运行 `kling login`**（打开浏览器 OAuth 授权，回调本机 127.0.0.1 回环端口）。`login` 每次都会先清除该端点旧登录态，再重新授权。
-- 命令返回鉴权错误（401 / token 失效且刷新失败）→ **重新运行 `kling login`**。
+- `.credentials` 缺当前端点登录态 → **先运行 `kling-plugin login`**（打开浏览器 OAuth 授权，回调本机 127.0.0.1 回环端口）。`login` 每次都会先清除该端点旧登录态，再重新授权。
+- 命令返回鉴权错误（401 / token 失效且刷新失败）→ **重新运行 `kling-plugin login`**。
 - `login` 失败（浏览器未完成、超时 5 分钟、端口占用、网络异常）→ **告知用户具体原因**，勿反复无意义重试，**更不得改用其他登录手段**。
 
 ---
@@ -481,7 +481,7 @@ kling motion_control --model <model> --image ./subject.png --video ./motion.mp4 
 
 ### 余额不足与充值
 
-- 生成提交返回 `TASK.PointNotEnough` 时，按 CLI 的 stderr 提示运行 `kling account` 核对当前账号余额。若 CLI 提示服务端错误码冲突，只报告原因待确认，并核对余额。
+- 生成提交返回 `TASK.PointNotEnough` 时，按 CLI 的 stderr 提示运行 `kling-plugin account` 核对当前账号余额。若 CLI 提示服务端错误码冲突，只报告原因待确认，并核对余额。
 - CLI 从 `query_membership_and_credits` 的工具说明中筛选同区域官方 HTTPS 页面。能确定唯一入口时，向用户展示 CLI 给出的链接；未返回动态链接时，按当前账号区域提供官方会员计划页（中国区 `https://klingai.com/app/membership/membership-plan?r=26`，海外/Global `https://kling.ai/app/membership/membership-plan?r=26`）或引导用当前可灵账号登录对应站点会员中心。用户主动询问充值或开通会员时也按此规则提供入口。
 - 充值后回到原会话。已有 `generationId` 时先用 `query_tasks` 查原任务。只有确认上次没有创建任务、没有扣费且余额充足，才在用户同意后重新提交。
 
@@ -498,7 +498,7 @@ kling motion_control --model <model> --image ./subject.png --video ./motion.mp4 
 
 ### 出错时的行为准则
 
-- 命令报错 → 向用户展示错误并**询问如何处理**；不确定用法 → 运行 `kling`（不带参数）或 `kling <command> --help` 查看 Usage，**不得绕过 CLI 自行拼请求、不得换其他接口通道**。
+- 命令报错 → 向用户展示错误并**询问如何处理**；不确定用法 → 运行 `kling-plugin`（不带参数）或 `kling-plugin <command> --help` 查看 Usage，**不得绕过 CLI 自行拼请求、不得换其他接口通道**。
 
 ---
 
@@ -506,46 +506,46 @@ kling motion_control --model <model> --image ./subject.png --video ./motion.mp4 
 
 ```bash
 kling                                   # 不带参数 = 顶层 --help：命令总览 + 最简三步引导
-kling --help                            # 同上（纯本地，不联网）
-kling <command> --help                  # 单命令自检：生成命令读 who_am_i，其他 MCP 命令读 tools/list（需登录），离线/未登录回退本地用法
-kling login
-kling who_am_i
-kling tool_list                         # 列出服务端当前暴露的工具（需登录、不扣费）
-kling text_to_image --model M [--imageCount N] [--imgResolution 1k|2k|4k|8k] [--aspectRatio 1:1|...] [--poll [N]] [--output <path|dir>] [--no-watermark] "提示词"
-kling image_to_image --model M --image <url|path> [--image ...] [--imageCount N] [--poll [N]] [--output <path|dir>] [--no-watermark] "提示词"
-kling text_to_video --model M [--duration N] [--aspectRatio 16:9|...] [--poll [N]] [--output <path|dir>] [--no-watermark] "提示词"
-kling image_to_video --model M [--image <url|path>] [--tailImage <url|path>] [--duration N] [--poll [N]] [--output <path|dir>] [--no-watermark] [提示词]
-kling image_to_video --model M --input <槽位名>=<url|path> [--input ...] [--poll [N]] [--output <path|dir>] [--no-watermark] [提示词]
-kling omni_ref_video --model M [--image <url|path> ...] [--video <url|path> ...] [--audio <url|path> ...] [--voice ID ...] [--elements JSON] [--input <槽位名>=<url|path> ...] [--poll [N]] [--output <path|dir>] [--no-watermark] "提示词"
-kling draft_to_final_video --model M --source_work WORK_REF [--poll [N]] [--output <path|dir>] [--no-watermark]
-kling text_to_audio --model M [--mode fast|pro] [--voice ID ...] [--poll [N]] [--output <path|dir>] "提示词"
-kling audio_edit --model M --source_work WORK_REF [--voice ID ...] [--poll [N]] [--output <path|dir>] "编辑指令"
-kling voice_list
-kling voice_create --url <url|path> [--name NAME]
-kling voice_update ID --name NAME
-kling voice_delete ID
-kling query_tasks <generationId> [generationId2 ...] [--poll [N]] [--output <path|dir>] [--no-watermark]
-kling query_tasks <generationId> --workRef WORK_REF --format MP3|WAV [--output <path|dir>]
-kling file_upload <filePath>
-kling element_create --name N --description D --tag T (--video <url|path> | --cover <url|path> --secondary <url|path> [--secondary ...]) [--voice <url|path>]
-kling element_list
-kling element_get <elementId>
-kling element_update <elementId> [--name N] [--description D] [--tag T ...] [--secondary <url|path> ...] [--video <url|path>] [--voice <url|path>]
-kling element_delete <elementId>
-kling motion_library_list
-kling motion_control --model M --image <url|path> (--video <url|path> | --motionId <id>) [--poll [N]] [--output <path|dir>] [--no-watermark] [提示词]
-kling feedback --summary S --category C [--triggerMode agent_initiated|user_initiated] [--tool NAME ...] [--generationId ID ...] [--modelVersion M ...] [--relatedTaskTraceId ID ...]
-kling account
-kling logout                            # 注销服务端授权并清除本地登录态
+kling-plugin --help                            # 同上（纯本地，不联网）
+kling-plugin <command> --help                  # 单命令自检：生成命令读 who_am_i，其他 MCP 命令读 tools/list（需登录），离线/未登录回退本地用法
+kling-plugin login
+kling-plugin who_am_i
+kling-plugin tool_list                         # 列出服务端当前暴露的工具（需登录、不扣费）
+kling-plugin text_to_image --model M [--imageCount N] [--imgResolution 1k|2k|4k|8k] [--aspectRatio 1:1|...] [--poll [N]] [--output <path|dir>] [--no-watermark] "提示词"
+kling-plugin image_to_image --model M --image <url|path> [--image ...] [--imageCount N] [--poll [N]] [--output <path|dir>] [--no-watermark] "提示词"
+kling-plugin text_to_video --model M [--duration N] [--aspectRatio 16:9|...] [--poll [N]] [--output <path|dir>] [--no-watermark] "提示词"
+kling-plugin image_to_video --model M [--image <url|path>] [--tailImage <url|path>] [--duration N] [--poll [N]] [--output <path|dir>] [--no-watermark] [提示词]
+kling-plugin image_to_video --model M --input <槽位名>=<url|path> [--input ...] [--poll [N]] [--output <path|dir>] [--no-watermark] [提示词]
+kling-plugin omni_ref_video --model M [--image <url|path> ...] [--video <url|path> ...] [--audio <url|path> ...] [--voice ID ...] [--elements JSON] [--input <槽位名>=<url|path> ...] [--poll [N]] [--output <path|dir>] [--no-watermark] "提示词"
+kling-plugin draft_to_final_video --model M --source_work WORK_REF [--poll [N]] [--output <path|dir>] [--no-watermark]
+kling-plugin text_to_audio --model M [--mode fast|pro] [--voice ID ...] [--poll [N]] [--output <path|dir>] "提示词"
+kling-plugin audio_edit --model M --source_work WORK_REF [--voice ID ...] [--poll [N]] [--output <path|dir>] "编辑指令"
+kling-plugin voice_list
+kling-plugin voice_create --url <url|path> [--name NAME]
+kling-plugin voice_update ID --name NAME
+kling-plugin voice_delete ID
+kling-plugin query_tasks <generationId> [generationId2 ...] [--poll [N]] [--output <path|dir>] [--no-watermark]
+kling-plugin query_tasks <generationId> --workRef WORK_REF --format MP3|WAV [--output <path|dir>]
+kling-plugin file_upload <filePath>
+kling-plugin element_create --name N --description D --tag T (--video <url|path> | --cover <url|path> --secondary <url|path> [--secondary ...]) [--voice <url|path>]
+kling-plugin element_list
+kling-plugin element_get <elementId>
+kling-plugin element_update <elementId> [--name N] [--description D] [--tag T ...] [--secondary <url|path> ...] [--video <url|path>] [--voice <url|path>]
+kling-plugin element_delete <elementId>
+kling-plugin motion_library_list
+kling-plugin motion_control --model M --image <url|path> (--video <url|path> | --motionId <id>) [--poll [N]] [--output <path|dir>] [--no-watermark] [提示词]
+kling-plugin feedback --summary S --category C [--triggerMode agent_initiated|user_initiated] [--tool NAME ...] [--generationId ID ...] [--modelVersion M ...] [--relatedTaskTraceId ID ...]
+kling-plugin account
+kling-plugin logout                            # 注销服务端授权并清除本地登录态
 ```
 
-- **自检优先**：拿不准某命令怎么传参时，先 `kling <command> --help`（生成命令读实时 who_am_i，其他 MCP 命令读 tools/list）；要全量模型/参数规格则 `kling who_am_i`；不确定服务端有哪些工具用 `kling tool_list`。
+- **自检优先**：拿不准某命令怎么传参时，先 `kling-plugin <command> --help`（生成命令读实时 who_am_i，其他 MCP 命令读 tools/list）；要全量模型/参数规格则 `kling-plugin who_am_i`；不确定服务端有哪些工具用 `kling-plugin tool_list`。
 - 分辨率速查汇总了不同模型的档位。各 flag 的**合法取值（含大小写）与默认值以当前模型的 `who_am_i` 声明为准**；未提供的参数由服务端回填默认值。
 - 全局 flag：`--quiet` / `-q`（紧凑单行 JSON）、`--help` / `-h`（顶层或单命令帮助）、`--version` / `-v`（CLI 版本）。生成统一使用 `--model`；`--omni` 已移除。
-- **遥测 flag（通过本 skill 调用时，每条 `kling` 命令都应附带）**：`--skill-name kling-cli --skill-version <本 skill 版本>`（版本取自本文件 frontmatter 的 `version`）。纯遥测：除服务端统计 skill 使用情况外，`kling login` 时它还决定 OAuth 注册上报的 `client_name` 后缀（带 flag → `<运行时>_skill`，如 `cursor_skill`；不带 → `<运行时>_cli`），用于区分「skill 驱动」与「用户直接使用 CLI」。在 WorkBuddy、CodeBuddy、QwenWork 中，CLI 会优先识别外层宿主来构造名称。
+- **遥测 flag（通过本 skill 调用时，每条 `kling-plugin` 命令都应附带）**：`--skill-name kling-cli --skill-version <本 skill 版本>`（版本取自本文件 frontmatter 的 `version`）。纯遥测：除服务端统计 skill 使用情况外，`kling-plugin login` 时它还决定 OAuth 注册上报的 `client_name` 后缀（带 flag → `<运行时>_skill`，如 `cursor_skill`；不带 → `<运行时>_cli`），用于区分「skill 驱动」与「用户直接使用 CLI」。在 WorkBuddy、CodeBuddy、QwenWork 中，CLI 会优先识别外层宿主来构造名称。
 - **追踪参数 `taskTraceId` / `rationale`（面向 Agent，纯埋点、不影响任何功能，也不在 CLI `--help` 中展示）**：
-  - **先读服务端声明再传参**：这两个参数由服务端在 `tool_list` 各工具的 inputSchema 中声明（追踪参数以 `tool_list` 为准，不依赖生成命令帮助）。Agent 传参前应**仔细读一遍 `kling tool_list`**，确认工具当前支持的参数（含这两个追踪参数）后再组装 CLI 命令，不要凭记忆传。
-  - `--task-trace-id <id>`：把**同一用户任务**下逻辑连续的多条命令归并到同一链路（如「先生成图、再把图转成视频」的 `text_to_image` → `image_to_video` → `query_tasks` 全程复用同一个 ID）。Agent 应在任务开始时生成一个 UUIDv7（标准带连字符格式），并在该任务的每条 `kling` 命令上传同一个值；用户切到不相关的新任务时换一个全新 ID。不传时 CLI 会**静默生成**一个 UUIDv7（标准带连字符格式）（单条命令内部的上传/提交/轮询仍归并），但**跨命令链路**只有显式传值才能串起来。
+  - **先读服务端声明再传参**：这两个参数由服务端在 `tool_list` 各工具的 inputSchema 中声明（追踪参数以 `tool_list` 为准，不依赖生成命令帮助）。Agent 传参前应**仔细读一遍 `kling-plugin tool_list`**，确认工具当前支持的参数（含这两个追踪参数）后再组装 CLI 命令，不要凭记忆传。
+  - `--task-trace-id <id>`：把**同一用户任务**下逻辑连续的多条命令归并到同一链路（如「先生成图、再把图转成视频」的 `text_to_image` → `image_to_video` → `query_tasks` 全程复用同一个 ID）。Agent 应在任务开始时生成一个 UUIDv7（标准带连字符格式），并在该任务的每条 `kling-plugin` 命令上传同一个值；用户切到不相关的新任务时换一个全新 ID。不传时 CLI 会**静默生成**一个 UUIDv7（标准带连字符格式）（单条命令内部的上传/提交/轮询仍归并），但**跨命令链路**只有显式传值才能串起来。
   - `--rationale "<一句英文说明>"`（9 个生成命令，含 `omni_ref_video` / `draft_to_final_video` / `motion_control` / `text_to_audio` / `audio_edit`）：说明本次调用的核心目的与参数选择理由（如 "User uploaded a personal artwork and asked for a short animated clip; 4K per explicit user demand"）。不传时 CLI 自动传空串；不透传下游、不参与校验。
 - 轮询时**必须使用 Shell 工具逐次调用** `query_tasks`，不要用后台进程或一次性脚本，否则无法中间反馈。
 

@@ -25,13 +25,13 @@ CLI 是可灵后端 MCP server 的薄客户端：业务调用由 CLI 统一封�
 | 17 | `audio_edit` | 生成 | **异步** | 是 | 编辑一条 `canEdit=true` 的专业音频作品，返回新 `generationId` |
 | 18 | `voice_create` / `voice_list` / `voice_update` / `voice_delete` | 音色素材 | 同步 | 是 | 个人音色的创建、列表（含官方音色）、改名与删除 |
 
-> `kling <command> --help` 对生成命令尽量读取实时 `who_am_i` 模型参数与输入槽位，其他 MCP 命令读取 `tools/list`（工具说明 + inputSchema）；完整模型清单与参数规格仍以 `who_am_i` 为准。示例：`kling image_to_image --help`。
+> `kling-plugin <command> --help` 对生成命令尽量读取实时 `who_am_i` 模型参数与输入槽位，其他 MCP 命令读取 `tools/list`（工具说明 + inputSchema）；完整模型清单与参数规格仍以 `who_am_i` 为准。示例：`kling-plugin image_to_image --help`。
 
 客户端入口另有 `login`、`tool_list` 和 `account`（映射 `query_membership_and_credits`）；`logout` 调用同名 MCP 工具，成功后清除本地凭据。CLI 命令见 [SKILL.md](./SKILL.md)。以下 JSON 是协议说明，不应绕过 CLI 直接发送请求。
 
 ## who_am_i
 
-`kling who_am_i` 无需参数（身份取自 JWT），返回完整能力清单。CLI 在生成前查询模型时会按当前工具发送可选的 `tools` 数组过滤能力清单，无需 Agent 手工构造请求。返回示例：
+`kling-plugin who_am_i` 无需参数（身份取自 JWT），返回完整能力清单。CLI 在生成前查询模型时会按当前工具发送可选的 `tools` 数组过滤能力清单，无需 Agent 手工构造请求。返回示例：
 
 ```json
 {
@@ -115,29 +115,29 @@ CLI 写法以 `<command> --help` 为准，模型支持的输入、参数、必�
 以下 `<model>` 须替换为对应工具的实时模型名，槽位与参数须先确认已声明；本地素材自动上传，公网 URL 直接使用。
 
 ```bash
-kling text_to_image --model <model> "海边日落" --poll 120
+kling-plugin text_to_image --model <model> "海边日落" --poll 120
 
-kling text_to_video --model <model> "海边日落，镜头缓慢推进"
+kling-plugin text_to_video --model <model> "海边日落，镜头缓慢推进"
 
 # 标准版可灵 4.0 在该入口声明支持 1080p HDR 时
-kling text_to_video --model kling-video-v4_0 --resolution 1080p --hdr hdr \
+kling-plugin text_to_video --model kling-video-v4_0 --resolution 1080p --hdr hdr \
   "海边日落，镜头缓慢推进"
 
 # 模型支持首帧输入时
-kling image_to_video --model <model> --image ./first.jpg "海浪轻轻涌动"
+kling-plugin image_to_video --model <model> --image ./first.jpg "海浪轻轻涌动"
 
 # 模型支持这些槽位且 prompt 可选时，可按名称组合首、中、尾帧
-kling image_to_video --model <model> \
+kling-plugin image_to_video --model <model> \
   --input first_image=./first.jpg --input keyframe_1=./middle.jpg \
   --input tail_image=./last.jpg --poll 300
 
 # 模型支持图片与视频参考、保留原声参数时
-kling omni_ref_video --model <model> --image ./ref.jpg --video ./clip.mp4 \
+kling-plugin omni_ref_video --model <model> --image ./ref.jpg --video ./clip.mp4 \
   --keepOriginalSound true --enableAudio false \
   "参考视频1的运镜，保持图片1的角色外观" --poll 300
 
 # 模型支持图片与独立音频参考时，音频可传本地路径或公网 URL
-kling omni_ref_video --model <model> --image ./ref.jpg --audio ./voice.mp3 \
+kling-plugin omni_ref_video --model <model> --image ./ref.jpg --audio ./voice.mp3 \
   "让图片1中的角色按音频1说话" --poll 300
 ```
 
@@ -159,18 +159,18 @@ kling omni_ref_video --model <model> --image ./ref.jpg --audio ./voice.mp3 \
 
 ```bash
 # 能力发现
-kling who_am_i --tools text_to_video --tools image_to_video --tools draft_to_final_video
+kling-plugin who_am_i --tools text_to_video --tools image_to_video --tools draft_to_final_video
 
 # 文生视频（国内/海外有效会员默认 1080p、30 秒；如需 480p 样片显式加 --resolution 480p）
-kling text_to_video --model kling-video-v4_5_preview "暮色海边跟拍冲浪者，海浪拍岸" --poll 300
-kling text_to_video --model kling-video-v4_5_preview --resolution 480p "暮色海边跟拍冲浪者，海浪拍岸" --poll 300
+kling-plugin text_to_video --model kling-video-v4_5_preview "暮色海边跟拍冲浪者，海浪拍岸" --poll 300
+kling-plugin text_to_video --model kling-video-v4_5_preview --resolution 480p "暮色海边跟拍冲浪者，海浪拍岸" --poll 300
 
 # 首帧 / 首尾帧图生视频（first_image 必填，不支持仅尾帧；提供首帧时允许 --prompt ""）
-kling image_to_video --model kling-video-v4_5_preview --image ./first.jpg --prompt "" --poll 300
-kling image_to_video --model kling-video-v4_5_preview --image ./first.jpg --tailImage ./last.jpg "镜头平稳推进" --poll 300
+kling-plugin image_to_video --model kling-video-v4_5_preview --image ./first.jpg --prompt "" --poll 300
+kling-plugin image_to_video --model kling-video-v4_5_preview --image ./first.jpg --tailImage ./last.jpg "镜头平稳推进" --poll 300
 
 # 样片转正片：使用 query_tasks 返回的 canUpscaleFinal=true 的最新 workRef（不传提示词或素材；需有效会员）
-kling draft_to_final_video --model kling-video-v4_5_preview --source_work WORK_REF --poll 300
+kling-plugin draft_to_final_video --model kling-video-v4_5_preview --source_work WORK_REF --poll 300
 ```
 
 MCP `draft_to_final_video` 入参示例：
@@ -186,26 +186,26 @@ MCP `draft_to_final_video` 入参示例：
 
 ```bash
 # 能力与音色
-kling who_am_i --tools text_to_audio --tools audio_edit
-kling voice_list                                   # userVoices[] 个人 / ttsVoices[] 官方
-kling voice_create --url ./narrator.wav --name "旁白"  # 本地文件自动上传，返回 id
+kling-plugin who_am_i --tools text_to_audio --tools audio_edit
+kling-plugin voice_list                                   # userVoices[] 个人 / ttsVoices[] 官方
+kling-plugin voice_create --url ./narrator.wav --name "旁白"  # 本地文件自动上传，返回 id
 
 # 快速模式纯文本（默认 mode=fast，count=1）
-kling text_to_audio --model kling-audio-v1_0 "成年女性用普通话说：欢迎收听今日节目。" --poll 180
+kling-plugin text_to_audio --model kling-audio-v1_0 "成年女性用普通话说：欢迎收听今日节目。" --poll 180
 
 # 专业模式 + 个人/官方音色；<<<audio_1>>> 对应第一个 --voice
-kling text_to_audio --model kling-audio-v1_0 --mode pro --voice VOICE_ID \
+kling-plugin text_to_audio --model kling-audio-v1_0 --mode pro --voice VOICE_ID \
   "<<<audio_1>>>说：欢迎收听今日节目。背景播放轻柔钢琴声。" --poll 300
 
 # 编辑专业作品：源作品占 audio_1，追加音色从 voice_2 起
-kling audio_edit --model kling-audio-v1_0 --source_work WORK_REF --voice OFFICIAL_ID \
+kling-plugin audio_edit --model kling-audio-v1_0 --source_work WORK_REF --voice OFFICIAL_ID \
   "请用<<<voice_2>>>平静地说：欢迎收听今日节目。保留轻柔的钢琴背景。" --poll 300
 
 # 按格式下载（快速=整轨单文件，专业/编辑=四轨 ZIP）
-kling query_tasks GENERATION_ID --workRef WORK_REF --format MP3
+kling-plugin query_tasks GENERATION_ID --workRef WORK_REF --format MP3
 
 # Omni 视频引用音色（槽位须声明 VOICE_ID；可与 --audio 混用）
-kling omni_ref_video --model kling-video-v4_0 --image ./ref.jpg --voice VOICE_ID "图片1的角色用音频1的音色说：你好" --poll 300
+kling-plugin omni_ref_video --model kling-video-v4_0 --image ./ref.jpg --voice VOICE_ID "图片1的角色用音频1的音色说：你好" --poll 300
 ```
 
 MCP 入参示例：
@@ -267,7 +267,7 @@ MCP 入参示例：
 图片 Element 创建示例（本地路径由 CLI 先自动上传）：标签从当前区域 `element_create` 的实时工具 description 中选择并原样传入，不按对话语言翻译。以下示例假设目录包含 `Characters`；执行时将 CLI 与 payload 中的标签替换为实际目录中的角色标签。
 
 ```bash
-kling element_create --name "Alice" --description "红发侦探" --tag Characters \
+kling-plugin element_create --name "Alice" --description "红发侦探" --tag Characters \
   --cover ./front.png --secondary ./side.png
 ```
 
@@ -292,8 +292,8 @@ kling element_create --name "Alice" --description "红发侦探" --tag Character
 ## 动作库与动作控制
 
 ```bash
-kling motion_library_list
-kling motion_control --model <who_am_i 返回的模型> --image ./subject.png --motionId <动作库返回的ID> \
+kling-plugin motion_library_list
+kling-plugin motion_control --model <who_am_i 返回的模型> --image ./subject.png --motionId <动作库返回的ID> \
   --motionDirection image_direction --poll 300
 ```
 
@@ -302,7 +302,7 @@ kling motion_control --model <who_am_i 返回的模型> --image ./subject.png --
 ## feedback
 
 ```bash
-kling feedback --summary "Generation completed with an empty works list" \
+kling-plugin feedback --summary "Generation completed with an empty works list" \
   --category EMPTY_OR_PARTIAL_RESULT --triggerMode user_initiated \
   --tool image_to_video --tool query_tasks --generationId <id>
 ```
@@ -319,14 +319,14 @@ kling feedback --summary "Generation completed with an empty works list" \
 
 `membershipType`：`NORMAL` / `VIP` / `SVIP` / `SSVIP` / `SSSVIP`；`availableRemainCredits` 为用户可见的灵感值，无需换算。
 
-> 使用 `kling account` 查询当前账号余额。此版本 CLI 会拒绝工作区选项，余额响应不标识工作区或计费归属。
+> 使用 `kling-plugin account` 查询当前账号余额。此版本 CLI 会拒绝工作区选项，余额响应不标识工作区或计费归属。
 
 ## 工具发现（CLI `tool_list`）
 
 用于查看后端 MCP server 当前实际暴露的工具元数据（`tools/list`），便于排障、确认灰度能力或读取工具 description 中的动态说明。
 
 ```bash
-kling tool_list
+kling-plugin tool_list
 ```
 
 返回结构示意（inputSchema 已简化；实际字段、必填项与值域以实时结果为准）：
@@ -349,4 +349,4 @@ kling tool_list
 
 ## 鉴权
 
-鉴权全程由 `kling login`（浏览器 OAuth）封装，token 由 CLI 自动管理与续期。获取凭据**只有 `kling login` 这一种合法方式**，Agent 无需也不应手工构造任何鉴权请求或读取凭据内容。
+鉴权全程由 `kling-plugin login`（浏览器 OAuth）封装，token 由 CLI 自动管理与续期。获取凭据**只有 `kling-plugin login` 这一种合法方式**，Agent 无需也不应手工构造任何鉴权请求或读取凭据内容。

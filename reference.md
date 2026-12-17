@@ -4,7 +4,7 @@
 
 > 常用响应字段使用 **camelCase**（服务端契约）；旧版服务端可能仍返回 snake_case 同义字段（如 `generation_id`），CLI 两种都能解析，Agent 读取输出时按同一字段理解。
 
-`kling <command> --help` 对生成命令尽量读取实时 `who_am_i` 模型参数与输入槽位，其他 MCP 命令读取 `tools/list`（工具说明 + inputSchema）；获取失败时回退本地静态用法。完整模型清单与参数规格见下方 `who_am_i`。
+`kling-plugin <command> --help` 对生成命令尽量读取实时 `who_am_i` 模型参数与输入槽位，其他 MCP 命令读取 `tools/list`（工具说明 + inputSchema）；获取失败时回退本地静态用法。完整模型清单与参数规格见下方 `who_am_i`。
 
 ## who_am_i（能力发现）
 
@@ -101,9 +101,9 @@
 
 | 调用 | 成功响应字段 |
 | --- | --- |
-| `kling skill_catalog` | `body.workflows[]` 包含 `id`、`name`、`description`、`version` 和 `tools`。 |
-| `kling skill_catalog --id "$workflow_id"` | `body.workflow` 为所选工作流元数据，`body.path` 为入口路径，`body.content` 为正文，`body.files[]` 为包内路径字符串。 |
-| `kling skill_catalog --id "$workflow_id" --path "$file_path"` | `body.path` 和 `body.content` 对应所请求文件，核对 `body.workflow.id` 与 `body.workflow.version` 后使用。 |
+| `kling-plugin skill_catalog` | `body.workflows[]` 包含 `id`、`name`、`description`、`version` 和 `tools`。 |
+| `kling-plugin skill_catalog --id "$workflow_id"` | `body.workflow` 为所选工作流元数据，`body.path` 为入口路径，`body.content` 为正文，`body.files[]` 为包内路径字符串。 |
+| `kling-plugin skill_catalog --id "$workflow_id" --path "$file_path"` | `body.path` 和 `body.content` 对应所请求文件，核对 `body.workflow.id` 与 `body.workflow.version` 后使用。 |
 
 ## CLI 轮询结果（--poll / query_tasks --poll）
 

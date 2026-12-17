@@ -2,20 +2,20 @@
 
 [![skills.sh installs](https://skills.sh/b/klingai-tech/skills)](https://skills.sh/klingai-tech/skills)
 
-Install the official Kling CLI Skill in a compatible coding agent:
+Install the official Kling AI Plugin Skill in a compatible coding agent:
 
 ```bash
 npx skills add klingai-tech/skills
 ```
 
-The Skill covers image, video, and audio generation (including Kling 4.5 Preview with 480p draft-to-1080p final upgrades, Audio 1.0, voice library, professional audio edits, and MP3/WAV stem downloads as they roll out by account access and membership). After login, run `kling skill_catalog` to browse creative workflows, and `kling tool_list` / `kling who_am_i` to inspect models and tools available to your account. [CLI examples](./api-examples.md)
+The Skill routes all Kling operations through the unified **`kling-plugin`** CLI (`@klingai/plugin-global` / `@klingai/plugin-cn`, `/mcp/plugin`) covering image, video, and audio generation (including Kling 4.5 Preview with 480p draft-to-1080p final upgrades, Audio 1.0, voice library, professional audio edits, MP3/WAV stem downloads, `--output` local download, and multi-ID `query_tasks`). After login, run `kling-plugin skill_catalog` to browse creative workflows, and `kling-plugin tool_list` / `kling-plugin who_am_i` to inspect models and tools available to your account. [Plugin CLI examples](./api-examples.md)
 
 Choose the package for the region of your Kling account; the Global and China accounts, credits, and tasks are separate.
 
-| Region | Official plugin source | Copilot CLI | VS Code | Standalone CLI | Plugin MCP endpoint |
+| Region | Official plugin source | Copilot CLI | VS Code | npm Plugin + CLI (`kling-plugin`) | Plugin MCP endpoint |
 | --- | --- | --- | --- | --- | --- |
-| Global (`kling.ai`) | [Kling AI Global Plugin](https://github.com/klingai-tech/claude-plugin) · [npm package](https://www.npmjs.com/package/@klingai/plugin-global) | `copilot plugin install kling-ai@klingai` | [Install in VS Code](https://vscode.dev/redirect?url=vscode%3A%2F%2Fchat-plugin%2Finstall%3Fsource%3Dklingai-tech%252Fclaude-plugin%26plugin%3Dkling-ai) | `npm i -g @klingai/cli-global@latest --registry=https://registry.npmjs.org` | `https://kling.ai/mcp/plugin` |
-| China (`klingai.com`) | [Kling AI China Plugin](https://github.com/klingai-tech/claude-plugin-cn) · [npm package](https://www.npmjs.com/package/@klingai/plugin-cn) | `copilot plugin install kling-ai-cn@klingai-cn` | [Install in VS Code](https://vscode.dev/redirect?url=vscode%3A%2F%2Fchat-plugin%2Finstall%3Fsource%3Dklingai-tech%252Fclaude-plugin-cn%26plugin%3Dkling-ai-cn) | `npm i -g @klingai/cli-cn@latest --registry=https://registry.npmjs.org` | `https://klingai.com/mcp/plugin` |
+| Global (`kling.ai`) | [Kling AI Global Plugin](https://github.com/klingai-tech/claude-plugin) · [npm package](https://www.npmjs.com/package/@klingai/plugin-global) | `copilot plugin install kling-ai@klingai` | [Install in VS Code](https://vscode.dev/redirect?url=vscode%3A%2F%2Fchat-plugin%2Finstall%3Fsource%3Dklingai-tech%252Fclaude-plugin%26plugin%3Dkling-ai) | `npm i -g @klingai/plugin-global@latest --registry=https://registry.npmjs.org --allow-scripts=@klingai/plugin-global` | `https://kling.ai/mcp/plugin` |
+| China (`klingai.com`) | [Kling AI China Plugin](https://github.com/klingai-tech/claude-plugin-cn) · [npm package](https://www.npmjs.com/package/@klingai/plugin-cn) | `copilot plugin install kling-ai-cn@klingai-cn` | [Install in VS Code](https://vscode.dev/redirect?url=vscode%3A%2F%2Fchat-plugin%2Finstall%3Fsource%3Dklingai-tech%252Fclaude-plugin-cn%26plugin%3Dkling-ai-cn) | `npm i -g @klingai/plugin-cn@latest --registry=https://registry.npmjs.org --allow-scripts=@klingai/plugin-cn` | `https://klingai.com/mcp/plugin` |
 
 ## Recommended prompts
 
@@ -93,7 +93,7 @@ hermes skills search kling --source skills-sh
 hermes skills install skills-sh/klingai-tech/skills/kling-cli
 ```
 
-Install the regional Kling CLI package and sign in as described above before using the Skill. See the [Hermes skills guide](https://hermes-agent.nousresearch.com/docs/user-guide/features/skills).
+Install the regional Kling Plugin package (`@klingai/plugin-global` or `@klingai/plugin-cn`) and sign in with `kling-plugin login` as described above before using the Skill. See the [Hermes skills guide](https://hermes-agent.nousresearch.com/docs/user-guide/features/skills).
 
 ## Other official plugin integrations
 
