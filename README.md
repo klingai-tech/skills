@@ -110,3 +110,9 @@ Generation uses credits from the connected regional Kling account. Check the off
 
 - [Global Kling MCP and CLI guide](https://kling.ai/app/mcp/guide)
 - [China Kling MCP and CLI guide](https://klingai.com/app/mcp/guide)
+
+## Trademark & License Scope
+
+Kling, KLING AI, 可灵 and related marks are trademarks of KLING AI Pte Ltd and
+its affiliates. This license covers the plugin source in this repository only,
+not the Kling AI service or its generated content.
